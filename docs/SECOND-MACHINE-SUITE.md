@@ -6,11 +6,19 @@ come from pytest's summary line, not from the exit code.
 | | |
 |---|---|
 | machine | DESKTOP-IGJBTUB, Windows, Python 3.12.10, worktree (segments 1-2 at `ea7163af`, segments 3-6 at `6984415e`), verify extra installed |
-| modules | 400 |
-| modules not attempted | 110 |
-| passed / failed / skipped / errors | 3810 / 12 / 86 / 0 |
-| green / red / env_gap / timed out | 393 / 5 / 1 / 1 |
-| wall clock | 4180.1 s cumulative (927.7 + 1032.7 + 648.6 + 2834.6 + 392.2 + 953.3) |
+| modules | 460 |
+| modules not attempted | 50 |
+| passed / failed / skipped / errors | 4340 / 15 / 93 / 0 |
+| green / red / env_gap / timed out | 451 / 7 / 1 / 1 |
+| wall clock | 5300.9 s - the runner's own sum over the rows in the file. Segment 7 added 507.0 s (4700.9 s before, 4700.9 + 507.0 after), and the `test_second_machine_suite.py` retry replaced a 300.3 s row with a 900.3 s one (4700.9 -> 5300.9) |
+
+Segment 7 added the last 60 modules that had never been read (`401-460`, the `repro`/`reseal`/
+`revocation`/`t` families, quick ones) and 523 passing cases in `507.0 s`. It brought three
+failures: `test_tamper_matrix.py` (9 passed / 2 failed) and `test_third_language.py`
+(5 passed / 1 failed), both new, and nothing else. It also hit the cap again on a module read
+for the first time, `test_second_machine_suite.py`, which then took `900.3 s` and was still
+stopped: that one has no verdict at any cap tried here, and the cause is measured below.
+Both new reds are diagnosed in round 101 and neither is a defect of the products named.
 
 Segment 6 added 60 modules and 500 passing cases in `953.3 s`, and it is the first
 segment to hit the per-module timeout: `test_proof_inventory_matches_the_tool.py`
@@ -55,19 +63,42 @@ so this reading predates it and keeps the module red.
 - `test_outsider_stamp_guard.py`, `test_outsider_seal_preflight.py` - C:/D: drive
   mismatch in the line that prints a proof's name; fixed in round 99, red here
   because this reading predates the fix
-- `test_push_readiness.py`, `test_receipt_view.py` - first red in segment 6; cause not yet diagnosed
-- `test_proof_inventory_matches_the_tool.py` - **timed out at the 300 s limit**, no verdict; 12.18 s in CI
+- `test_push_readiness.py`, `test_receipt_view.py` - first red in segment 6, diagnosed in
+  round 101: both hold the repository up against **this box**, and this box is a worktree
+  (`.git` is a file) whose remote and credential state is not the canonical clone's. Run
+  one at a time: 37 passed / 2 failed, and 5 passed / 1 failed, the moved rows naming
+  `branch`, `remote_url`, `credential`, `blocked_by`, and the assertion reading `worktree`.
+  In a clone of `a0ca6517` the same two modules give **45 passed in 9.0 s**. Neither file
+  changed between `6984415e` and `a0ca6517` (`git log --oneline 6984415e..HEAD -- <files>`
+  and `git diff --stat` both empty), so commit drift is excluded and the checkout shape is
+  the cause. Filed red, not excused.
+- `test_proof_inventory_matches_the_tool.py` - **no longer a timeout**: 7 passed in 552.87 s
+  on its own and 313.8 s through the runner with a larger cap (below).
+- `test_tamper_matrix.py` - 9 passed / 2 failed, both `CANNOT_JUDGE != ALL_MUTANTS_KILLED`.
+  Round 101 diagnosis: the tool split the verifier command with POSIX rules everywhere, so on
+  this box `C:\\...\\python.exe` arrived as `C:...python.exe`, the control run could not start,
+  and *every* mutant honestly read CANNOT_JUDGE. Fixed; on this same box the module is now
+  **11 passed in 3.15 s**. The reading stays red because it was taken before the fix.
+- `test_third_language.py` - 5 passed / 1 failed: `tl.build() != docs/verifier-languages.json`.
+  The committed reading says the Go checker **ran**; this box has no Go toolchain, so `build()`
+  answers `skipped` with `why: "no go toolchain on this host"`. An environment fact that the
+  runner's classifier does not catch, because the failure is an assertion and not a missing
+  binary - so it is filed red, not excused.
+- `test_second_machine_suite.py` - **no verdict at 300 s or at 900 s**. Measured cause below: a
+  child pytest started from this repository's root costs 155.7 s for one trivial test, against
+  1.3 s from a temporary directory, because it inherits the repository's pytest configuration;
+  this module plants eight suites, i.e. roughly thirty such children.
 - `test_makefile_parses.py` - 1 passed / 2 failed: **no `make` on this box**, not a reading
 
 ## Slowest modules
 
 | module | seconds |
 |---|---|
+| `test_second_machine_suite.py` | 900.3 (stopped, no verdict) |
 | `test_ci_gate_commands.py` | 413.5 |
+| `test_proof_inventory_matches_the_tool.py` | 313.8 |
 | `test_absence_orphans_table_is_true.py` | 284.1 |
-| `test_corpus_metamorphic.py` | 190.1 |
-| `test_absence_report.py` | 162.8 |
-| `test_absence_content_orphans.py` | 99.3 |
+| `test_rebuild_plan_json.py` | 246.4 |
 
 A module marked timed out is neither green nor red: the budget ended before
 the tests did. A module missing from this table was never run, which is also
@@ -83,9 +114,12 @@ neither.
 | 4 | 221-280 | `6984415e` | 2834.6 s |
 | 5 | 281-340 | `6984415e` | 392.2 s |
 | 6 | 341-400 | `6984415e` | 953.3 s |
+| 7 | 401-460 | `6984415e` | 507.0 s |
 | retry | `test_absence_orphans_table_is_true.py` | `ea7163af` | 284.1 s, 12 passed |
 | retry | `test_build_from_commit.py` | `ea7163af` | 25.0 s, 6 passed |
 | retry | `test_ci_gate_commands.py` | `ea7163af` | 413.5 s, 18 passed / 1 failed |
+| retry | `test_proof_inventory_matches_the_tool.py` | `6984415e` | 313.8 s, 7 passed, cap 900 |
+| retry | `test_second_machine_suite.py` | `6984415e` | 900.3 s, **still stopped**, no verdict |
 
 The two reds in the table above are the same two things the retries changed: the `tar -f -`
 bug (red on the old tip, green after the fix) and `test_ci_gate_commands.py`, which asserts
@@ -95,7 +129,13 @@ uncommitted work, and passes in a fresh clone of the pushed commit - which is wh
 It is filed red here rather than excused: on this machine, the tree under test was not the
 thing the test describes.
 
-Not attempted: 230 of the 510 modules in `tests/test_*.py` (the runner counts files, not cases).
+Not attempted: 50 of the 510 modules in `tests/test_*.py` (the runner counts files, not cases).
+
+The per-segment wall clocks above are each run's own elapsed time; the total in the table at
+the top of this file is the runner's sum over the rows it kept, and a retry replaces a row
+rather than adding to it. The two numbers do not add up and are not meant to: earlier versions
+of this table printed a "cumulative" figure with its components in brackets and those
+components summed to a different number, which was simply wrong.
 
 ## A timeout now takes the children with it
 
@@ -106,3 +146,38 @@ process group (`os.killpg` on POSIX, `taskkill /F /T` on Windows) before reading
 output. `tests/test_second_machine_suite.py` plants a module that spawns a long child, writes
 down its pid, and sleeps; the test asserts the child is gone after the timeout. Without the
 group kill that test fails - which is the point of having it.
+
+## A cap should come from what the module was seen to cost
+
+Round 100 stopped `test_proof_inventory_matches_the_tool.py` at the 300 s limit and wrote
+down no verdict. Run on its own on the same box, the same file reports **7 passed in
+552.87 s** (9:12) - nothing was wrong with it, the cap was. Straight afterwards, through
+the runner with a 900 s cap, it reports **7 passed in 313.8 s**. Same module, twice: 552.9 s
+with a cold page cache and an antivirus reading every file it touches, 313.8 s warm. So a
+flat cap is wrong in both directions, and one sample is not enough to size one from - but a
+module that has been seen to cost N seconds should not be given less than that next time.
+
+`--timeout-from <earlier reading>` does that: each module's cap becomes
+`min(--timeout, max(--timeout-floor, round(seen * --timeout-factor)))`, default factor 3
+and floor 120 s, and a module with no earlier row keeps `--timeout`. The cap actually used
+is written into the row (`cap`), so a timeout reads back as "stopped at N s" instead of an
+anonymous blank. `tests/test_second_machine_suite_caps.py` holds the four cases: no
+history, a slow module, a fast module, and a missing file.
+
+## Why one module has no verdict even at 900 s
+
+`test_second_machine_suite.py` was read for the first time in segment 7 and was stopped at
+300.3 s; given 900 s on a rerun it was stopped at 900.3 s. It is not hung. Every test in that
+file drives `sms.main`, which spawns real pytest children, and on this box a child pytest
+started **from the repository root** costs **155.7 s** for a single trivial test while the same
+command started **from a temporary directory** costs **1.3 s** - measured, both with this box's
+Python 3.12.10 and the same module, one line of `assert 1 == 1`. The difference is the
+repository's own pytest configuration: rootdir, `conftest.py` and addopts are inherited from the
+working directory, so each child pays the repository's startup before it runs its one test. The
+file plants eight suites, so roughly thirty children at 155.7 s each cannot fit in 900 s.
+
+That is a fact about the runner's own tests, not about the products they measure, and it is
+written down here as a fact with no verdict attached: the module is neither green nor red. The
+next round's first item is to let the planted suites run their children from the planted
+directory (`cwd`) instead of the repository root, which should turn 155.7 s into 1.3 s and
+give this module a reading for the first time.

@@ -29,7 +29,9 @@ import argparse
 import datetime
 import hashlib
 import json
+import os
 import pathlib
+import re
 import shlex
 import shutil
 import subprocess
@@ -145,8 +147,30 @@ def _tail(output: str, keep: int = 2) -> list[str]:
     return lines[-keep:]
 
 
+_WIN_PATH = re.compile(r"[A-Za-z]:\\")
+
+
+def _looks_windows(text: str) -> bool:
+    return bool(_WIN_PATH.search(text))
+
+
 def _argv(template: str, **subs: str) -> list[str]:
-    return [part.format(**subs) for part in shlex.split(template)]
+    """Split the verifier command into an argument vector.
+
+    Round 101: this used POSIX rules everywhere, so a Windows verifier written
+    as `C:\\Python312\\python.exe check.py` came back as
+    `C:Python312python.exe` - a path that does not exist - and every mutant then
+    read CANNOT_JUDGE, the truthful answer to "the control could not start".
+    The matrix had silently stopped being a measurement on that box.
+
+    The rule follows the command, not the host, because a recorded reading is
+    replayed on other hosts: a drive-letter path is split with Windows rules
+    wherever it is read, and a POSIX command keeps POSIX rules.
+    """
+    text = template.format(**subs)
+    if _looks_windows(text) or os.name == "nt":
+        return [part.strip('"') for part in shlex.split(text, posix=False)]
+    return shlex.split(text)
 
 
 def measure(artifact: pathlib.Path, verify: str, pkg: pathlib.Path | None,

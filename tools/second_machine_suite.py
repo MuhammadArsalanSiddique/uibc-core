@@ -163,6 +163,7 @@ def one_module(python, path, timeout):
         "seconds": round(time.time() - started, 1),
         "returncode": rc,
         "timed_out": timed_out,
+        "cap": timeout,
     }
     row.update(counts_from_summary(text))
     gaps = missing_modules(text)
@@ -263,6 +264,30 @@ def write_markdown(path, reading, where, total=None):
         fh.write("\n".join(lines))
 
 
+def history_seconds(path):
+    """Map module name -> the seconds it took in an earlier reading."""
+    if not path or not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as fh:
+        rows = json.load(fh).get("rows", [])
+    return {r["module"]: r.get("seconds", 0.0) for r in rows}
+
+
+def module_timeout(name, history, base, factor, floor):
+    """How long to give this module, in seconds.
+
+    Round 100 hit the problem a flat cap creates: one module was stopped at the
+    300 s limit and so carries no verdict at all, while the same module takes
+    12 s in CI. A verdict lost to a cap is worse than a slow verdict, so when
+    the earlier reading knows what this module cost, the cap is that cost with
+    room to spare (factor) and a floor under it, still never above `base`.
+    """
+    seen = history.get(name)
+    if not seen:
+        return base
+    return int(min(base, max(floor, round(seen * factor))))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--tests", default="tests")
@@ -279,6 +304,13 @@ def main(argv=None):
                     help="re-run modules whose last reading landed in this bucket "
                          "(comma separated, e.g. timed_out,env_gap)")
     ap.add_argument("--force", action="store_true", help="re-run modules already in the file")
+    ap.add_argument("--timeout-from", default="",
+                    help="an earlier reading whose per-module seconds set this run's caps "
+                         "(see module_timeout); without it every module gets --timeout")
+    ap.add_argument("--timeout-factor", type=float, default=3.0,
+                    help="multiple of the earlier reading's seconds to allow on a rerun")
+    ap.add_argument("--timeout-floor", type=int, default=120,
+                    help="never give a module less than this, however fast it looked")
     ap.add_argument("--python", default=sys.executable)
     ap.add_argument("--where", default="")
     args = ap.parse_args(argv)
@@ -319,13 +351,17 @@ def main(argv=None):
     if args.limit:
         todo = todo[:args.limit]
 
+    history = history_seconds(args.timeout_from)
     for index, path in enumerate([] if args.report_only else todo, 1):
         name = os.path.basename(path)
-        row = one_module(args.python, path, args.timeout)
+        allowance = module_timeout(name, history, args.timeout,
+                                   args.timeout_factor, args.timeout_floor)
+        row = one_module(args.python, path, allowance)
         rows.append(row)
+        note = " TIMEOUT(cap %ds)" % row["cap"] if row["timed_out"] else ""
         print("%3d/%d %-52s %5.1fs p%d f%d s%d%s"
               % (index, len(todo), name[:52], row["seconds"], row["passed"], row["failed"],
-                 row["skipped"], " TIMEOUT" if row["timed_out"] else ""), flush=True)
+                 row["skipped"], note), flush=True)
         write_json(args.out, {"schema": SCHEMA, "where": args.where, "rows": rows,
                               "reading": summarise(rows)})
 
