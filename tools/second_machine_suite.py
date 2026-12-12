@@ -338,8 +338,14 @@ def main(argv=None):
     if args.only:
         paths = [p for p in paths if args.only in p]
     suite_size = len(paths)
+    # Round 102 caught this from its own hand: re-reading one module with --only --force
+    # and no --resume started from an empty list and overwrote a 519-row reading with the
+    # three rows it had just run. A run that re-reads a *subset* cannot claim to be the
+    # whole reading, so it merges; only a plain sweep (no --only, no --retry-bucket)
+    # starts a fresh file.
+    partial = bool(args.only or args.retry_bucket)
     rows = []
-    if (args.resume or args.report_only) and os.path.exists(args.out):
+    if (args.resume or args.report_only or partial) and os.path.exists(args.out):
         with open(args.out, encoding="utf-8") as fh:
             rows = json.load(fh).get("rows", [])
 
