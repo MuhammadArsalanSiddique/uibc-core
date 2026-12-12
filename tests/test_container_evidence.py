@@ -61,12 +61,30 @@ def test_a_good_record_has_no_problems(tmp_path):
     assert ce.record_problems(str(root), _record(root)) == []
 
 
-def test_changing_a_covered_file_makes_the_record_describe_another_tree(tmp_path):
+def test_changing_a_build_input_makes_the_record_describe_other_inputs(tmp_path):
+    root = _tree(tmp_path)
+    rec = _record(root)
+    dockerfile = root / "docker" / "Dockerfile"
+    dockerfile.write_text(dockerfile.read_text(encoding="utf-8") + "# moved\n",
+                          encoding="utf-8")
+    problems = ce.record_problems(str(root), rec)
+    assert any("other build inputs" in p for p in problems), problems
+
+
+def test_the_receipt_does_not_pretend_to_cover_the_source(tmp_path):
+    # A receipt that expires on every commit expires every few minutes here, and
+    # nothing could ever satisfy it. What it does not cover is said out loud.
     root = _tree(tmp_path)
     rec = _record(root)
     (root / "uibc_core" / "core.py").write_text("x = 2\n", encoding="utf-8")
-    problems = ce.record_problems(str(root), rec)
-    assert any("another tree" in p for p in problems), problems
+    assert ce.record_problems(str(root), rec) == []
+    (root / "governance" / "docker").mkdir(parents=True, exist_ok=True)
+    (root / "governance" / "docker" / "container-run.json").write_text(
+        json.dumps(rec), encoding="utf-8")
+    probe = ce.probe(str(root), lambda p, d=None: rec)
+    assert probe["valid"], probe
+    assert "covers the build inputs" in probe["reason"], probe["reason"]
+    assert "whether the source moved" in probe["reason"], probe["reason"]
 
 
 def test_moving_a_pin_is_caught_even_if_the_fingerprint_was_recomputed(tmp_path):
@@ -134,3 +152,15 @@ def test_probe_accepts_the_shipped_record_shape(tmp_path):
     probe = ce.probe(str(root), lambda p, d=None: json.load(open(p, encoding="utf-8")))
     assert probe["recorded"] and probe["valid"], probe
     assert "quoted, not verified" in probe["reason"]
+
+
+def test_bytecode_written_by_a_test_run_does_not_move_the_fingerprint(tmp_path):
+    # The first record matched 160 files on the runner and 158 in a clean
+    # checkout, because uibc_core/__pycache__ had been written in between.
+    root = _tree(tmp_path)
+    before = ce.fingerprint(str(root))
+    cache = root / "uibc_core" / "__pycache__"
+    cache.mkdir()
+    (cache / "engine.cpython-313.pyc").write_bytes(b"not a real module")
+    after = ce.fingerprint(str(root))
+    assert after == before, (before, after)
