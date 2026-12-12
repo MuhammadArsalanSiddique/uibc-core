@@ -181,3 +181,39 @@ written down here as a fact with no verdict attached: the module is neither gree
 next round's first item is to let the planted suites run their children from the planted
 directory (`cwd`) instead of the repository root, which should turn 155.7 s into 1.3 s and
 give this module a reading for the first time.
+
+## The same module, with the child standing where the file is
+
+Round 102 gave `test_second_machine_suite.py` a verdict for the first time: **11 passed,
+1 skipped in 52.0 s** on this box. What changed is one line of the runner.
+
+Round 101 wrote down 155.7 s (repository root) against 1.3 s (temporary directory) and called
+the difference "pytest configuration inherited from the working directory" - rootdir,
+`conftest.py`, addopts. Round 102 re-measured the same shape and got **170.57 s** against
+**1.05 s** for one line of `assert 1 == 1`, which confirms the number and refutes the wording:
+a module that lives inside this repository costs **3.8 s** from the repository root (measured
+on `tests/test_tamper_matrix.py`, the same file, both ways). So it is not what the child
+inherits. It is that a child asked to run a file **outside** the directory it is standing in
+makes pytest reconcile two different roots, and on Windows that reconciliation costs about
+170 s before the first test runs. Thirty of those do not fit in 900 s.
+
+The fix follows the rule this repository already uses for verifier commands: follow the file,
+not the host. `_child_cwd()` returns the module's own directory when the module is outside
+the sweep's directory, and returns nothing (so the child inherits, as before) when the module
+is inside it. Three tests pin the rule in `tests/test_second_machine_suite_cwd.py`, including
+the one that matters: `repo-elsewhere` must not be read as inside `repo` by a string prefix.
+
+The reading, before and after, on the same box and the same module:
+
+| | cap given | outcome |
+|---|---|---|
+| segment 7, as it was | 300 s | stopped, 300.3 s, no verdict |
+| segment 7 retry, as it was | 900 s | stopped, 900.3 s, no verdict |
+| round 102, one line changed | none (plain pytest) | **11 passed, 1 skipped in 52.0 s** |
+
+The one skip is the orphan-collection case the module writes for itself; it is a skip inside
+a green module, not a gap, and it is counted in the `skipped` column like any other.
+
+What this does **not** say: it does not say the module was ever slow in a way that mattered
+to a reader. It says the runner was paying 170 s per child for standing in the wrong place,
+and that the sweep's cap was large enough to hide it rather than to find it.

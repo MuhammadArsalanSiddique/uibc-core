@@ -344,3 +344,50 @@ POSIX 命令仍用 POSIX 规则，因为一份读数会在别的机器上重放�
 (927.7 + 1032.7 + 648.6 + 2834.6 + 392.2 + 953.3)」这括号里的六个数加起来是 6789.1，
 不是 4180.1——因为重跑的读数会**替换**行而不是相加。本轮把这一行改成「运行器对文件里各行的
 自求和」，并明说分段墙体时间与这个数不相等、也不该相等。
+
+### Round 102 - the wrong reason, then the right fix
+
+Round 101 wrote down that `test_second_machine_suite.py` had no verdict at 300 s or 900 s, and
+explained it as "the child inherits the repository's rootdir, conftest and addopts". Round 102
+re-measured and the number is real but the reason was wrong in a way that would have led the
+fix astray:
+
+- the shape it measured (**cwd** = repository, **argument** = a file outside it) reproduces:
+  **170.57 s** against **1.05 s** for one line of `assert 1 == 1`;
+- the shape it blamed (configuration inheritance) does not: the same pytest file **inside** the
+  repository, run from the repository root, costs **3.8 s**;
+- so what costs 170 s is pytest reconciling a cwd and an argument that point at different
+  roots, not anything the child inherits from `pyproject.toml`.
+
+Round 101's proposed fix happened to be right anyway ("run the child from the planted
+directory"), which is exactly why the wrong reason is worth writing down: it was right by
+accident, and the next person reading it would have gone looking for addopts.
+
+`_child_cwd()` in `tools/second_machine_suite.py` now returns the module's own directory when
+the module sits outside the sweep's directory, and nothing when it sits inside. Three tests in
+`tests/test_second_machine_suite_cwd.py` pin it, including that `repo-elsewhere` is not read as
+inside `repo` by a string prefix. Measured on the same box, same module: **11 passed, 1 skipped
+in 52.0 s**, against two stopped runs at 300.3 s and 900.3 s with no verdict at all.
+
+### Round 102 - competitor axis 101 revisited: who writes the cap into the artifact
+
+Axis 101 asked who gives every module its own cap and records hitting it as its own bucket.
+Axis 102 asks one step further in: **is that cap, and the fact it was hit, in a file a stranger
+can download** - not only in a log line and not only in a job duration on a web page.
+
+Read from the five clones (`cosign 0958676`, `rekor 74ade11`, `trivy 775a5e4`, `in-toto e352b43`,
+`slsa-verifier a88ca0a`):
+
+| repository | explicit test cap in the command | hitting it recognisable in an artifact |
+|---|---|---|
+| cosign | none (`go test` default 10 m) | no - a `panic:` log line only |
+| rekor | none (`verify.yml:76 --timeout=10m` is golangci-lint) | no |
+| trivy | none (`--timeout 90m` is goreleaser) | no |
+| in-toto | none | no |
+| slsa-verifier | **`Makefile:47 go test ... -timeout=25m ./...`** | no - `panic: test timed out after 25m0s` in the log, and no per-case file |
+
+None of the five produces a per-case machine-readable file, so none of them has anywhere to
+put a `cap` field. Score **0/5**, with slsa-verifier half a point for the only explicit cap in
+the set. This repository has `cap` on every row of `read*.json` and a `timed_out` bucket
+separate from `red` and `env_gap`, so **1/5** - and the ~1/5 excludes our own main CI leg, which
+has no per-module cap at all. The narrowness is part of the reading, not a footnote to it.

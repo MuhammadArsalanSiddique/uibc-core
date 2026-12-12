@@ -138,9 +138,28 @@ def _kill_tree(pid, whole_group=True):
         pass
 
 
+def _child_cwd(path):
+    """Where the child pytest should stand when it runs this module.
+
+    Round 101 measured a planted suite at 155.7 s that takes 1.3 s, and put it down to
+    conftest and addopts leaking in from the repository. Round 102 re-measured and the
+    shape is narrower than that: a child standing in the repository while its argument
+    points somewhere else pays ~170 s before the first test runs, while the same child
+    standing in its own directory pays ~1 s. A module that lives inside this tree is
+    not affected (3.8 s from the repository root), so the rule is the same one this
+    file already uses for verifier commands: follow the file, not the host.
+    """
+    here = os.path.abspath(os.getcwd())
+    target = os.path.abspath(path)
+    if target.startswith(here + os.sep):
+        return None
+    return os.path.dirname(target)
+
+
 def one_module(python, path, timeout):
     started = time.time()
     kwargs = {"stdout": subprocess.PIPE, "stderr": subprocess.PIPE, "text": True}
+    kwargs["cwd"] = _child_cwd(path)
     if os.name == "posix":
         kwargs["start_new_session"] = True
     proc = subprocess.Popen([python, "-m", "pytest", path, "-q", "--tb=line",
