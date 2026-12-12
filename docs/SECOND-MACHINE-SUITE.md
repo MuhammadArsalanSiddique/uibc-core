@@ -5,12 +5,12 @@ come from pytest's summary line, not from the exit code.
 
 | | |
 |---|---|
-| machine | DESKTOP-IGJBTUB, Windows, Python 3.12.10, worktree (segments 1-2 at `ea7163af`, segments 3-6 at `6984415e`), verify extra installed |
-| modules | 460 |
-| modules not attempted | 50 |
-| passed / failed / skipped / errors | 4340 / 15 / 93 / 0 |
-| green / red / env_gap / timed out | 451 / 7 / 1 / 1 |
-| wall clock | 5300.9 s - the runner's own sum over the rows in the file. Segment 7 added 507.0 s (4700.9 s before, 4700.9 + 507.0 after), and the `test_second_machine_suite.py` retry replaced a 300.3 s row with a 900.3 s one (4700.9 -> 5300.9) |
+| machine | DESKTOP-IGJBTUB, Windows, Python 3.12.10 (segments 1-2 in a worktree at `ea7163af`, segments 3-7 in a worktree at `6984415e`, segment 8 in a clone at `093123c1`), verify extra installed |
+| modules | 520 (the tree grew by ten test files between `6984415e` and `093123c1`) |
+| modules not attempted | 0 - the sweep is complete for the first time |
+| passed / failed / skipped / errors | 4715 / 33 / 101 / 0 |
+| green / red / env_gap / timed out | 509 / 10 / 1 / 0 |
+| wall clock | 4618.3 s - the runner's own sum over the 520 rows. Round 102 dropped the 900.3 s stop on `test_second_machine_suite.py` when that module finally got a verdict (52.8 s), and added segment 8's 60 modules |
 
 Segment 7 added the last 60 modules that had never been read (`401-460`, the `repro`/`reseal`/
 `revocation`/`t` families, quick ones) and 523 passing cases in `507.0 s`. It brought three
@@ -57,6 +57,21 @@ from a second side: `test_ci_gate_commands.py` reports 18 passed / **3** failed 
 none on a real `.git`. The skip was added afterwards (`test_ci_gate_commands.py`, guard `WORKTREE`),
 so this reading predates it and keeps the module red.
 
+## The sweep is complete: 520 of 520
+
+Segment 8 read the last 60 modules (the `v`-family and `w`/`z` tails) at `093123c1` in a
+clone, `162.5 s` for the 59 new modules plus `52.8 s` for the one that had carried a 900.3 s
+stop since segment 7. With it the denominator stopped moving: **520 modules, 0 not attempted**,
+`4715 passed / 33 failed / 101 skipped / 0 errors`, buckets `509 / 10 / 1 / 0`, and the file's
+own sum `4618.3 s`. The timed-out bucket is **empty for the first time** - not because nothing
+was slow, but because the two fixes in this round gave the slowest module a real verdict.
+
+Two things the complete sweep shows that the segments could not: the ten reds are ten *modules*,
+not ten drift events (four are one worktree fact, three are one missing corpus, one is missing
+Go, one is missing `make`, one is the tamper harness that is now fixed), and the sum of the
+per-module seconds is smaller than the sum of the segment wall clocks, because a re-read
+replaces a row instead of adding to it.
+
 ## Modules with a failure
 
 - `test_ci_gate_commands.py` - 18 passed / 3 failed: the worktree pointer (round 96 diagnosis)
@@ -84,10 +99,17 @@ so this reading predates it and keeps the module red.
   answers `skipped` with `why: "no go toolchain on this host"`. An environment fact that the
   runner's classifier does not catch, because the failure is an assertion and not a missing
   binary - so it is filed red, not excused.
-- `test_second_machine_suite.py` - **no verdict at 300 s or at 900 s**. Measured cause below: a
-  child pytest started from this repository's root costs 155.7 s for one trivial test, against
-  1.3 s from a temporary directory, because it inherits the repository's pytest configuration;
-  this module plants eight suites, i.e. roughly thirty such children.
+- `test_second_machine_suite.py` - **had no verdict at 300 s or 900 s; it has one now**: 8 passed,
+  1 skipped in 52.8 s. The cause was a child pytest asked to run a file outside the directory it
+  stood in (~170 s per child, thirty children); round 102 changed the child's cwd and the module
+  turned green on the same box. The old 900.3 s row was replaced, not added to.
+- `test_v11_closure.py`, `test_v11_strict_serialization.py`, `test_v11_semantic_strictness.py` -
+  18 failures in 1.5 s, 1.5 s and 1.7 s, all of the same shape: `FileNotFoundError:
+  [Errno 2] ... benchmark/corpus/base`. The same three modules fail the same way on the Linux
+  cloud host (**18 failed in 1.39 s**, round 102), so this is not a Windows fact: they need a
+  corpus directory that is not in this repository, and CI builds it before `make test`. Filed
+  red rather than `env_gap` because the failure is an `OSError` in a fixture, which the
+  classifier reads as a red - recorded here with the reproduction, not excused.
 - `test_makefile_parses.py` - 1 passed / 2 failed: **no `make` on this box**, not a reading
 
 ## Slowest modules

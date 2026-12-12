@@ -391,3 +391,20 @@ put a `cap` field. Score **0/5**, with slsa-verifier half a point for the only e
 the set. This repository has `cap` on every row of `read*.json` and a `timed_out` bucket
 separate from `red` and `env_gap`, so **1/5** - and the ~1/5 excludes our own main CI leg, which
 has no per-module cap at all. The narrowness is part of the reading, not a footnote to it.
+
+### Round 102 - the reading that was overwritten by its own author
+
+Re-reading one module with `--only <name> --force` and no `--resume` started from an empty
+row list and wrote **three rows over a 519-row reading**. The rows it did not re-run were not
+"not read" - they had been read and were then dropped, which is the one failure mode this whole
+sweep exists to avoid. Caught in the same session, from the file's own row count, not from a
+test.
+
+The rule now: a run that re-reads a **subset** (`--only`, `--retry-bucket`) loads what is
+already in the file and merges; a plain sweep still starts a fresh file, because it is a new
+reading of a new tree. Two tests in `tests/test_second_machine_suite_merge.py` pin both halves,
+including the one that made this necessary: three modules read, one re-read, three still there.
+
+The reading was rebuilt from segment 7's file and the segment was re-run (`162.5 s`), which is
+also why this round's numbers come from a clone at `093123c1` rather than the `6984415e` worktree:
+segments 1-7 and segment 8 stand in different trees, and the file records which, per segment.
