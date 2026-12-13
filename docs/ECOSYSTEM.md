@@ -4,9 +4,9 @@
 
 The subject of this page is money, incentives and fairness, which is the least machine-checkable thing this project has attempted. So the page is built the only way that keeps it honest: every line below is anchored to a file that exists, a hash that matches, a count that can be recomputed, or a static scan of the code that decides verdicts. Where there is no data, the page says UNKNOWN or NONE instead of printing a zero that reads like good news.
 
-**Reading: ECON PARTIAL: 8 MET / 1 PARTIAL / 2 NOT_MET, 11 criteria, 9 metric(s)**
+**Reading: ECON PARTIAL: 7 MET / 2 PARTIAL / 2 NOT_MET, 11 criteria, 9 metric(s)**
 
-8 MET, 1 PARTIAL, 2 NOT_MET across 11 criteria. There is no composite score, and the two NOT_MET lines are the two that matter most.
+7 MET, 2 PARTIAL, 2 NOT_MET across 11 criteria. There is no composite score, and the two NOT_MET lines are the two that matter most.
 
 ## Criteria
 
@@ -15,7 +15,7 @@ The subject of this page is money, incentives and fairness, which is the least m
 | `PUBLIC_CORE_OPEN` | MET | 6 of 6 public-core items present, code Apache-2.0, text CC BY 4.0 | — |
 | `NO_PAYWALL_VERIFICATION` | MET | verdict modules scanned for payment vocabulary and network imports; runtime dependencies declared empty | — |
 | `CONTRIBUTION_CHANNELS` | MET | 8 of 8 channels name an entry point that exists | — |
-| `FAIR_COMPETITION` | MET | 6 of 6 rules answered by a machine check, 0 only by a document | — |
+| `FAIR_COMPETITION` | PARTIAL | 5 of 6 rules answered by a machine check, 1 only by a document | the remaining rules rest on prose about ourselves |
 | `LICENSE_LOCKED` | MET | both license files hashed and compared against governance/econ/license-lock.json | — |
 | `ASSET_OWNERSHIP` | MET | 5 of 5 asset classes have an owner in CODEOWNERS | — |
 | `TRADEMARK_BOUNDARY` | MET | TRADEMARK.md states nominative use, withholds the marks from the license, and admits no registration exists | — |
@@ -57,8 +57,8 @@ Named here so that its absence is visible: none of these is sold by this project
 |---|---|---|
 | `same-standard-regardless-of-relationship` | MET | no verdict module reads an author, affiliation or sponsor field — the verdict path reads the artifact, not the sender |
 | `no-purchase-of-a-pass` | MET | static scan of the verdict modules for payment vocabulary — 4 module(s) scanned, 0 hit(s) |
-| `certification-not-for-sale` | MET | no certificate is issued by a code path reachable from payment terms — 755 document(s) scanned, 93 mention certificates, none prices one; verdict modules import no payment or network path |
-| `unfavourable-results-not-hidden` | MET | failures are recorded in the tree, not only in release notes — 21 workflow file(s) carry no continue-on-error; 3 committed row(s) record a shortfall |
+| `certification-not-for-sale` | MET | no certificate is issued by a code path reachable from payment terms — 753 document(s) scanned, 92 mention certificates, none prices one; verdict modules import no payment or network path |
+| `unfavourable-results-not-hidden` | NOT_MET | failures are recorded in the tree, not only in release notes — H4 no committed report shows a shortfall: either every criterion is MET or the shortfalls were dropped |
 | `ranking-is-not-verification` | MET | the parity board scores this repository and 41 others by the same rule set — the parity board is public and scores us by the same rules |
 | `conflicts-declared` | MET | governance/conflicts.json names who grades what — governance/conflicts.json names 1 maintainer(s) |
 
