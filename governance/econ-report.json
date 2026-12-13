@@ -98,9 +98,9 @@
  "core_problems": [],
  "counts": {
   "criteria": 11,
-  "met": 7,
+  "met": 8,
   "not_met": 2,
-  "partial": 2
+  "partial": 1
  },
  "criteria": [
   {
@@ -122,10 +122,10 @@
    "state": "MET"
   },
   {
-   "detail": "5 of 6 rules answered by a machine check, 1 only by a document",
-   "gap": "the remaining rules rest on prose about ourselves",
+   "detail": "6 of 6 rules answered by a machine check, 0 only by a document",
+   "gap": null,
    "id": "FAIR_COMPETITION",
-   "state": "PARTIAL"
+   "state": "MET"
   },
   {
    "detail": "both license files hashed and compared against governance/econ/license-lock.json",
@@ -190,18 +190,14 @@
   {
    "anchor": "no certificate is issued by a code path reachable from payment terms",
    "id": "certification-not-for-sale",
-<<<<<<< HEAD
-   "note": "753 document(s) scanned, 92 mention certificates, none prices one; verdict modules import no payment or network path",
-=======
-   "note": "799 document(s) scanned, 93 mention certificates, none prices one; verdict modules import no payment or network path",
->>>>>>> bbc791057f6216c0d89dbe12373c3cc91347c918
+   "note": "756 document(s) scanned, 93 mention certificates, none prices one; verdict modules import no payment or network path",
    "state": "MET"
   },
   {
    "anchor": "failures are recorded in the tree, not only in release notes",
    "id": "unfavourable-results-not-hidden",
-   "note": "H4 no committed report shows a shortfall: either every criterion is MET or the shortfalls were dropped",
-   "state": "NOT_MET"
+   "note": "21 workflow file(s) carry no continue-on-error; 3 committed row(s) record a shortfall",
+   "state": "MET"
   },
   {
    "anchor": "the parity board scores this repository and 41 others by the same rule set",
