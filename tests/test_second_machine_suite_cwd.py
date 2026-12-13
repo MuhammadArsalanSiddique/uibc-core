@@ -6,7 +6,6 @@ property of cwd disagreeing with the argument, not of the configuration. These t
 pin the rule so the fix cannot be undone by a later tidying pass.
 """
 
-import os
 
 from tools import second_machine_suite as sms
 
