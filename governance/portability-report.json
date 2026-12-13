@@ -1,7 +1,7 @@
 {
   "schema": "uibc-portability-report/1",
   "as_of": "2026-12-09",
-  "bundle_digest": "9e60168eb76c62862719e0080955054bfe38332f20456a5affc0fd8a4682dc2f",
+  "bundle_digest": "655642ed037deb27a58e623d1f9964fd8695da96625a2b58af040f2dee096529",
   "kinds": {
     "IDENTITY": {
       "label": "identities and identifier records",
@@ -166,9 +166,11 @@
       "requirements": {
         "io_spec": {
           "requirement": "input and output specification",
-          "state": "MISSING",
-          "evidence": [],
-          "reason": "docs/API-SCOPE.md is not in the tree"
+          "state": "MET",
+          "evidence": [
+            "docs/API-SCOPE.md"
+          ],
+          "reason": ""
         },
         "data_format": {
           "requirement": "data format",
@@ -219,7 +221,6 @@
       },
       "state": "NOT_MET",
       "blocked_by": [
-        "io_spec",
         "alternative_implementation"
       ]
     },

@@ -1295,6 +1295,7 @@ docs/MANIFEST-PATH-PREFIX-RECONCILE.md
 docs/MANIFEST-SCHEMA.md
 docs/MANIFEST-SCOPE.md
 docs/MERGE-QUEUE.md
+docs/MERGE.md
 docs/METAMORPHIC.md
 docs/MIGRATION-RESULTS.md
 docs/MIGRATION-VECTORS.md
@@ -2516,6 +2517,7 @@ tests/test_mcp_server.py
 tests/test_measured_facts_are_pinned.py
 tests/test_memory.py
 tests/test_memory_fixtures.py
+tests/test_merge_main.py
 tests/test_merkle_consistency.py
 tests/test_metamorphic.py
 tests/test_moat_report.py
@@ -2980,6 +2982,7 @@ tools/make_wheel.py
 tools/mcp_gate_proxy.py
 tools/md2rfc.py
 tools/measure_own_corpus.py
+tools/merge_main.py
 tools/moat_report.py
 tools/muse_review.py
 tools/mutate_bid_binary.py
