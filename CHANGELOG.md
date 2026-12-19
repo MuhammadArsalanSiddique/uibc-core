@@ -16,4 +16,9 @@
 - **判器改成页面上报**：`tools/board_check.js` 不再写死 `#sc` / `rows`，改成"页面自己的脚本把哪个元素填成 `SELF-CHECK` 开头的行，那个元素就是判词"，并要求**恰好一处**（两处即两套判据、谁也不权威）。同一支命令现在对两页都适用：`docs/parity-board.html` → `rows=42, verdict=sc, rc=0`；`docs/OUTSIDER-BOARD.html` → `verdict=verdict, rc=0`。退出码补成六档（`0` 通过 / `1` 页面判自己错 / `2` 行数不符 / `3` 有外链 / `4` 缺快照或脚本 / `5` 页面根本不自检）。
 - **页面改成查能查的**：新增"三条摘要互不相同"和"步骤必须四条"两条断言；判词改为 `SELF-CHECK PASS: three digests in 64-hex shape and mutually distinct, ...`——它没有文件可哈希，就不说"验过摘要"，只说"形状对、且互不相同"。改一个字符仍不会被它发现，这一句现在写明了。
 - **测试证明它能失败**：新增 `tests/test_board_selfchecks.py`（7 条）：两页各自 `rc=0`；把 `content_lf_sha256` 抄成 `content_sha256` → `rc=1`（新增的重复摘要检查真能拦）；把某一步 `rc` 改成 `1` → `rc=1` 并指出哪一步；造一页"自己说 PASS 但只渲染 2 行" → `rc=2`；无判词元素 → `rc=5`；加一条外链 → `rc=3`；去掉快照 → `rc=4`。
+## 未发布 — 2026-12-19（#756：被 OTS 证明的字节不再含墙钟和耗时）
+
+- **问题**：`docs/outsider-rerun-receipt.json` 里的 `generated_at`、每步 `seconds` 和 `tail` 是观测数据；同一棵树重跑两次，测量相同但原始文件字节不同，因而被 `.ots` 证明的原始回执不能由重跑复现。修复把两类字节分开：完整原始回执照旧保留全部可读字段；新增 `docs/outsider-rerun-receipt.digest`（一行 canonical digest），只对回执去掉 `generated_at`、每步仅保留 `step/rc/ok/stdout_sha256` 后的规范 JSON 取 sha256。
+- **证明对象迁移**：`--run` 写回执时同步写 canonical digest；`--stamp` 只把 digest 文件提交给 OpenTimestamps，证明写到 `docs/outsider-rerun-receipt.digest.ots`；`--check` 重算 canonical digest 文件的 sha256 并核对证明。旧版对易变原始 JSON 盖的 `docs/outsider-rerun-receipt.json.ots` 退役删除，旧值保留在 git 历史，`--restamp` 仍需显式才替换带区块的证明。
+- **回归**：`tests/test_receipt_canonical_digest.py` 证明同一测量、不同墙钟/耗时/尾行/解释器路径的 canonical digest 一致；`tree_sha256`、`content_lf_sha256`、步骤 `rc/ok` 或 `stdout_sha256` 任一变化则摘要必变。`tests/test_outsider_stamp_guard.py` 与 `tests/test_stamp_refuses_stale_proof.py` 更新为以 canonical digest 文件为证明对象，保留非零退出、foreign proof 和区块保护。
 
