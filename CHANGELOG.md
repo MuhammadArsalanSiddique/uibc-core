@@ -16,4 +16,9 @@
 - **判器改成页面上报**：`tools/board_check.js` 不再写死 `#sc` / `rows`，改成"页面自己的脚本把哪个元素填成 `SELF-CHECK` 开头的行，那个元素就是判词"，并要求**恰好一处**（两处即两套判据、谁也不权威）。同一支命令现在对两页都适用：`docs/parity-board.html` → `rows=42, verdict=sc, rc=0`；`docs/OUTSIDER-BOARD.html` → `verdict=verdict, rc=0`。退出码补成六档（`0` 通过 / `1` 页面判自己错 / `2` 行数不符 / `3` 有外链 / `4` 缺快照或脚本 / `5` 页面根本不自检）。
 - **页面改成查能查的**：新增"三条摘要互不相同"和"步骤必须四条"两条断言；判词改为 `SELF-CHECK PASS: three digests in 64-hex shape and mutually distinct, ...`——它没有文件可哈希，就不说"验过摘要"，只说"形状对、且互不相同"。改一个字符仍不会被它发现，这一句现在写明了。
 - **测试证明它能失败**：新增 `tests/test_board_selfchecks.py`（7 条）：两页各自 `rc=0`；把 `content_lf_sha256` 抄成 `content_sha256` → `rc=1`（新增的重复摘要检查真能拦）；把某一步 `rc` 改成 `1` → `rc=1` 并指出哪一步；造一页"自己说 PASS 但只渲染 2 行" → `rc=2`；无判词元素 → `rc=5`；加一条外链 → `rc=3`；去掉快照 → `rc=4`。
+## 未发布 — 2026-12-19（#580：交付渠道是来源，不是内容失败）
+
+- **问题**：同内容的交付物只因生成回执的机器有没有 `.git`，`--check` 就打印 `FAIL DELIVERY ... receipt names delivery '...', this tree is another one`。虽然退出码已经是 0，但把来源渠道差异写成了失败，与 `content_lf_sha256` 已确认内容一致相矛盾；外部读者按文字判断会以为字节损坏。
+- **改动**：`tools/outsider_rerun.py` 的 `check()` 不再把 delivery-only 差异塞进 `fails`；改为打印 `NOTE DELIVERY: ... content identity agrees ... provenance, not a content failure`。`VERDICT: DELIVERY MATCH` 现在明确写出 receipt channel 与 current channel。严格摘要完全匹配但渠道标签不同的情况在 `OUTSIDER OK` 后追加 `NOTE: delivery provenance differs ...`，内容身份仍按摘要判定。
+- **边界**：不改 `--run` 写入的 `delivery` provenance 标签，不改 `content_sha256` / `content_lf_sha256` / 树摘要的算法，不放宽任何真实内容漂移；负向篡改（内容字节变化）仍是 FAIL。测试 `test_a_delivery_difference_is_named_and_not_called_a_blood_edit` 增加断言：不得出现 `FAIL DELIVERY`，必须说明 provenance 与 channel。
 
