@@ -16,4 +16,11 @@
 - **判器改成页面上报**：`tools/board_check.js` 不再写死 `#sc` / `rows`，改成"页面自己的脚本把哪个元素填成 `SELF-CHECK` 开头的行，那个元素就是判词"，并要求**恰好一处**（两处即两套判据、谁也不权威）。同一支命令现在对两页都适用：`docs/parity-board.html` → `rows=42, verdict=sc, rc=0`；`docs/OUTSIDER-BOARD.html` → `verdict=verdict, rc=0`。退出码补成六档（`0` 通过 / `1` 页面判自己错 / `2` 行数不符 / `3` 有外链 / `4` 缺快照或脚本 / `5` 页面根本不自检）。
 - **页面改成查能查的**：新增"三条摘要互不相同"和"步骤必须四条"两条断言；判词改为 `SELF-CHECK PASS: three digests in 64-hex shape and mutually distinct, ...`——它没有文件可哈希，就不说"验过摘要"，只说"形状对、且互不相同"。改一个字符仍不会被它发现，这一句现在写明了。
 - **测试证明它能失败**：新增 `tests/test_board_selfchecks.py`（7 条）：两页各自 `rc=0`；把 `content_lf_sha256` 抄成 `content_sha256` → `rc=1`（新增的重复摘要检查真能拦）；把某一步 `rc` 改成 `1` → `rc=1` 并指出哪一步；造一页"自己说 PASS 但只渲染 2 行" → `rc=2`；无判词元素 → `rc=5`；加一条外链 → `rc=3`；去掉快照 → `rc=4`。
+## 未发布 — 2026-12-19（#958：tests/subprocess 编码棘轮，210 → 196）
+
+- 新增 `tools/assert_test_encoding.py`：AST 扫描 `subprocess.run/call/check_call/check_output/Popen` 的 `text=True`/`universal_newlines=True` 且无 `encoding=`（或显式 `encoding=None`）调用；支持 `--max` 预算、`--fail-on-findings`、`--json`。在 main d44f11c6 上实算 `tests/` 为 **210 调用 / 103 文件**，全仓为 329 / 183（与 issue #958 的 329 基线一致）。
+- 先修最高欠债的 `tests/test_portability.py` 全部 14 处 `subprocess.run(..., text=True)`，加显式 `encoding="utf-8"`；`pytest tests/test_portability.py` 43 passed / 1 warning（该模块的 tamper 测试依赖 PATH 上有真实 Node 与 git，单独首跑曾因环境路径不稳后重跑通过；最终全套 43 通过）。
+- CI `lint` 作业新增 `python tools/assert_test_encoding.py --max 196`：当前预算 196 调用 / 102 文件，新增无 encoding 的 text-mode 调用超过预算即红；预算只能随清理下降，到 0 时去掉 `--max` 并改为 `--fail-on-findings`。
+- 新增 `tests/test_assert_test_encoding.py`：检测 `text=True`、`universal_newlines=True`、`subprocess as sp`、`from subprocess import check_output`，忽略显式 encoding 与 `text=False`；验证预算 1 拒绝 2 调用、预算 2 通过；并断言当前仓库测试基线为 196。
+- 边界：只处理 text-mode 且无 encoding 的测试调用，不改被测协议逻辑；`tools/` 下 119 处同类欠债不在本棘轮范围内，未声称已清零。二进制调用、显式 encoding 的调用不受影响。
 
