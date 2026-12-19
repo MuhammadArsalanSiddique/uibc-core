@@ -16,4 +16,9 @@
 - **判器改成页面上报**：`tools/board_check.js` 不再写死 `#sc` / `rows`，改成"页面自己的脚本把哪个元素填成 `SELF-CHECK` 开头的行，那个元素就是判词"，并要求**恰好一处**（两处即两套判据、谁也不权威）。同一支命令现在对两页都适用：`docs/parity-board.html` → `rows=42, verdict=sc, rc=0`；`docs/OUTSIDER-BOARD.html` → `verdict=verdict, rc=0`。退出码补成六档（`0` 通过 / `1` 页面判自己错 / `2` 行数不符 / `3` 有外链 / `4` 缺快照或脚本 / `5` 页面根本不自检）。
 - **页面改成查能查的**：新增"三条摘要互不相同"和"步骤必须四条"两条断言；判词改为 `SELF-CHECK PASS: three digests in 64-hex shape and mutually distinct, ...`——它没有文件可哈希，就不说"验过摘要"，只说"形状对、且互不相同"。改一个字符仍不会被它发现，这一句现在写明了。
 - **测试证明它能失败**：新增 `tests/test_board_selfchecks.py`（7 条）：两页各自 `rc=0`；把 `content_lf_sha256` 抄成 `content_sha256` → `rc=1`（新增的重复摘要检查真能拦）；把某一步 `rc` 改成 `1` → `rc=1` 并指出哪一步；造一页"自己说 PASS 但只渲染 2 行" → `rc=2`；无判词元素 → `rc=5`；加一条外链 → `rc=3`；去掉快照 → `rc=4`。
+## 未发布 — 2026-12-19（#911：gate 四态、退出码与单密钥轮换限制写全）
+
+- 新增 `docs/assurance/FOUR-DECISION-VALUES.md`：按 `uibc_core/gate.py` 与 CLI help 写明 `ALLOW`/`ALLOW_DISPUTED`/`DENY`/`HOLD`、退出码 `0/0/2/3`、`HOLD` 的触发条件（无覆盖、过期、畸形或不可验签的撤销/覆盖、dispute 不可判定等）、`--coverage-max-age` 单位是**秒**，以及单 owner key 没有 key set/epoch，跨 epoch 撤销只能 `HOLD + UNVERIFIABLE`，需重配验签者。
+- 更正 `docs/assurance/ADMISSION.md` 的两值叙述与 `DENY` 退出码：实际是四态，`DENY` 为 2、`HOLD` 为 3，`ALLOW` 与 `ALLOW_DISPUTED` 同为 0、由 receipt 的 `decision` 区分；并链接新页。
+- 撤回 `docs/assurance/DECISION-RECEIPT.md` 中英文页里“对手完全没有”的不可验证比较说法；保留“钉住 overlay digest 让 PASS→DENY 可复算”的技术论点。新页同时引用公开的相邻工作 `draft-sirkkavaara-vaara-receipt` 与 `draft-romo-scitt-agentic-commerce-receipts-00`。未改 gate 逻辑/接口，仅文档口径、无新增认证或独立性声明。
 
