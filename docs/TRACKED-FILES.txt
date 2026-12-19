@@ -1553,6 +1553,8 @@ docs/independent-grade.json
 docs/live-pointer-audit.json
 docs/live-pointer-dispositions.json
 docs/mutant-corpus.json
+docs/outsider-rerun-receipt.digest
+docs/outsider-rerun-receipt.digest.ots
 docs/outsider-rerun-receipt.json
 docs/parity-board.html
 docs/parity-d3-bracket.json
