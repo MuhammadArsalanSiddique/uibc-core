@@ -2407,6 +2407,26 @@ def cmd_verify_tlog(args):
     sys.exit(0 if ok else 1)
 
 
+def cmd_verify_ots(args):
+    """Verify an OpenTimestamps proof over a file, optionally against block JSON."""
+    from . import ots_anchor
+
+    try:
+        data = open(os.path.abspath(args.data), "rb").read()
+        proof = open(os.path.abspath(args.proof), "rb").read()
+        block = None
+        if args.block_json:
+            with open(os.path.abspath(args.block_json), "r", encoding="utf-8") as fh:
+                block = json.load(fh)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        print("error: cannot read OTS input: %s" % exc, file=sys.stderr)
+        sys.exit(3)
+    report = ots_anchor.verify_ots(data, proof, block)
+    print(json.dumps(report, ensure_ascii=False, sort_keys=True))
+    result = report.get("result")
+    sys.exit(0 if result == "PASS" else 1 if result == "FAIL" else 3)
+
+
 def main():
     _utf8_stdout()
     ap = argparse.ArgumentParser(prog="uibc", description="UIBC Core CLI v%s [PROPOSAL]" % __version__)
@@ -2804,6 +2824,14 @@ def main():
                        help="verify an RFC 6962 inclusion/consistency proof JSON offline")
     p.add_argument("file", help="JSON proof: kind=inclusion|consistency with hex nodes/roots")
     p.set_defaults(func=cmd_verify_tlog)
+
+    p = sub.add_parser("verify-ots",
+                       help="verify an OpenTimestamps proof and optional block-header commitment")
+    p.add_argument("--data", required=True, help="the anchored data file")
+    p.add_argument("--proof", required=True, help="the .ots proof file")
+    p.add_argument("--block-json", default=None,
+                   help="offline block object/list (height + merkle_root); needed for PASS with Bitcoin attestations")
+    p.set_defaults(func=cmd_verify_ots)
 
     args = ap.parse_args()
     args.func(args)
