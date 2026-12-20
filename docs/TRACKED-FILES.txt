@@ -2827,6 +2827,7 @@ tests/test_sep2828_carriage.py
 tests/test_serve_verify.py
 tests/test_session_bound.py
 tests/test_settlement_boundary.py
+tests/test_signed_chain.py
 tests/test_single_case_repeat.py
 tests/test_skipped_list_reconcile.py
 tests/test_skipped_list_reconcile_verify.py
@@ -3533,6 +3534,7 @@ uibc_core/scitt_cose.py
 uibc_core/scitt_cose_emit.py
 uibc_core/sd_jwt.py
 uibc_core/session_bound.py
+uibc_core/signed_chain.py
 uibc_core/signing.py
 uibc_core/single_case_repeat.py
 uibc_core/skipped_list_reconcile.py
