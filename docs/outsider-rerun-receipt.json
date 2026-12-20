@@ -1,7 +1,7 @@
 {
  "_type": "https://in-toto.io/Statement/v1",
  "predicateType": "https://github.com/UIBC/uibc-core/attestation/outsider-rerun/v0.1",
- "generated_at": "2026-12-20T11:38:27Z",
+ "generated_at": "2026-12-20T11:46:40Z",
  "tree_sha256": "2986b01a834cd2c9f9640c3b98da028f72bffda715a6452706c50f46e4542775",
  "files_hashed": 3561,
  "content_sha256": "a39a0e20527718146674e62a07ec8b24afe71201e08c6eacd12dd3d6dbc6ce37",
@@ -3955,17 +3955,17 @@
   {
    "step": "tests",
    "cmd": "-m pytest tests/test_mutation_gate.py tests/test_competitor_parity.py tests/test_parity_board.py tests/test_refs_check.py tests/test_parity_sensitivity.py tests/test_parity_audit.py tests/test_parity_realrun.py -q",
-   "rc": 3,
+   "rc": 0,
    "expect": "passed",
    "asserts": [
     "passed"
    ],
    "missing": [],
-   "ok": false,
+   "ok": true,
    "seconds": 2.9,
-   "stdout_sha256": "44a88cc6efea4550b8d13be3c002bc8911895c6b84599156b9f4bd3d769eea60",
-   "tail": "15 passed, 1 warning in 2.33s"
+   "stdout_sha256": "57e2bcc6e2058e8344571fffd0dad29edee4ed9354659df94054aaba1f8141af",
+   "tail": "45 passed, 1 warning in 2.45s"
   }
  ],
- "ok": false
+ "ok": true
 }
