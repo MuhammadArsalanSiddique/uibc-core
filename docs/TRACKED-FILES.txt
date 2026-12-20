@@ -1947,6 +1947,7 @@ examples/link3-handover-evidence/packages/received-swapped/signatures/seal.json
 examples/mcp-quickstart/README.md
 examples/passport-trace/README.md
 examples/passport-trace/action_receipt.json
+examples/passport-trace/authority_multisig.json
 examples/passport-trace/chain.json
 examples/passport-trace/delegation.json
 examples/passport-trace/dispatch/dispatched.bin
