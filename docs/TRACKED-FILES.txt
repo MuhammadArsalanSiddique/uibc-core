@@ -2857,6 +2857,7 @@ tests/test_testcase_registry.py
 tests/test_thesis_tables.py
 tests/test_threat_catalogue.py
 tests/test_thresholds.py
+tests/test_tlog_cli.py
 tests/test_tlog_inclusion.py
 tests/test_translog.py
 tests/test_transparency.py
