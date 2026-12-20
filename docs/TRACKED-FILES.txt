@@ -2700,6 +2700,7 @@ tests/test_oracle_key_derivation_reconcile.py
 tests/test_oracle_keys_reconcile.py
 tests/test_oracle_reproducible.py
 tests/test_oracle_vocab_reconcile.py
+tests/test_ots_anchor.py
 tests/test_ots_container.py
 tests/test_ots_merkle.py
 tests/test_ours_score.py
@@ -3501,6 +3502,7 @@ uibc_core/oracle_input_reconcile.py
 uibc_core/oracle_key_derivation_reconcile.py
 uibc_core/oracle_keys_reconcile.py
 uibc_core/oracle_vocab_reconcile.py
+uibc_core/ots_anchor.py
 uibc_core/p384.py
 uibc_core/packet_chain.py
 uibc_core/parity_recompute.py
