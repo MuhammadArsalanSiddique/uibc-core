@@ -2295,6 +2295,32 @@ def cmd_verify_authority_multisig(args):
     sys.exit(0 if report.get("result") == "PASS" else 1)
 
 
+def cmd_verify_authority_age(args):
+    """Evaluate one authority-answer-age input JSON (T vs A, per-link bounds)."""
+    from . import authority_age as aa
+
+    path = os.path.abspath(args.file)
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            rec = json.load(fh)
+        if not isinstance(rec, dict):
+            raise ValueError("input is not an object")
+        missing = [k for k in ("validation_at", "decision_at", "answers", "bounds") if k not in rec]
+        if missing:
+            raise ValueError("missing field(s): %s" % ", ".join(missing))
+        report = aa.decision_record(
+            rec["validation_at"], rec["decision_at"], rec["answers"], rec["bounds"],
+            conditions_met=rec.get("conditions_met"),
+            recourse_relied_on=rec.get("recourse_relied_on"),
+        )
+    except Exception as exc:  # noqa: BLE001
+        print("error: cannot evaluate authority age %s: %s" % (path, exc), file=sys.stderr)
+        sys.exit(3)
+    print(json.dumps(report, ensure_ascii=False, sort_keys=True))
+    state = report.get("state")
+    sys.exit(0 if state == "PASS" else 1 if state == "FAIL" else 3)
+
+
 def main():
     _utf8_stdout()
     ap = argparse.ArgumentParser(prog="uibc", description="UIBC Core CLI v%s [PROPOSAL]" % __version__)
@@ -2669,6 +2695,11 @@ def main():
                        help="verify offline m-of-n independent-signature authorization record")
     p.add_argument("file", help="JSON record with schema uibc-authority-multisig/1")
     p.set_defaults(func=cmd_verify_authority_multisig)
+
+    p = sub.add_parser("verify-authority-age",
+                       help="evaluate authority answer age at validation T and decision A")
+    p.add_argument("file", help="JSON with validation_at, decision_at, answers, bounds")
+    p.set_defaults(func=cmd_verify_authority_age)
 
     args = ap.parse_args()
     args.func(args)
