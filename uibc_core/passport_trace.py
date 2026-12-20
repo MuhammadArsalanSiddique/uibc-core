@@ -1,12 +1,14 @@
 """Read-only orchestration of the evidence already present in a case directory.
 
-This is a *report composer*, not a new source of trust.  It calls four existing
+This is a *report composer*, not a new source of trust.  It calls five existing
 readers and carries their own limits into the output instead of averaging them
 into one green tick:
 
 ``package``               ``verify.verify`` over a ``.uibc`` package.
 ``delegation``            ``delegation_chain.judge_record`` (real Ed25519 checks).
 ``authority_at_dispatch`` ``authority_at_dispatch.judge_case`` (record-internal).
+``action_receipt``        ``action_receipt.audit_receipt(strict_digest=True)``
+                          (structural completeness + JCS payload binding only).
 ``receipt_chain``         ``chain.check_chain`` (link recomputation only).
 
 Segment states are deliberately narrow:
@@ -33,6 +35,7 @@ import hashlib
 import json
 import os
 
+from . import action_receipt as receipt_reader
 from . import authority_at_dispatch as aad
 from . import chain as linear_chain
 from . import delegation_chain as dc
@@ -40,7 +43,7 @@ from . import verify as verifier
 
 SCHEMA = "uibc-passport-trace/1"
 MANIFEST_NAME = "passport-trace.json"
-SEGMENTS = ("package", "delegation", "authority_at_dispatch", "receipt_chain")
+SEGMENTS = ("package", "delegation", "authority_at_dispatch", "action_receipt", "receipt_chain")
 RESULTS = ("PASS", "FAIL", "INCONCLUSIVE")
 _STATUS = ("VERIFIED", "STRUCTURAL_ONLY", "INCONCLUSIVE", "FAIL", "ERROR", "ABSENT")
 
@@ -171,10 +174,44 @@ def _receipt_chain(path: str) -> dict:
     )
 
 
+def _action_receipt(path: str) -> dict:
+    """Audit a C6 receipt with strict JCS payload binding, still structural only."""
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            receipt = json.load(fh)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return _segment("action_receipt", "ERROR", "cannot read action receipt: %s" % exc)
+    if not isinstance(receipt, dict):
+        return _segment("action_receipt", "ERROR", "action receipt is not an object")
+    checks = receipt_reader.audit_receipt(receipt, strict_digest=True)
+    rows = [{"name": c.name, "verdict": c.verdict, "reason": c.reason} for c in checks]
+    fails = [r for r in rows if r["verdict"] == "fail"]
+    unknowns = [r for r in rows if r["verdict"] == "unknown"]
+    data = {"checks": rows, "digest_bound": not fails and not unknowns}
+    if fails:
+        return _segment("action_receipt", "FAIL",
+                        "action receipt failed strict audit: %s"
+                        % "; ".join("%s=%s" % (r["name"], r["reason"] or "fail") for r in fails[:3]),
+                        data=data)
+    if unknowns:
+        return _segment("action_receipt", "INCONCLUSIVE",
+                        "action receipt has missing fields: %s"
+                        % "; ".join(r["name"] for r in unknowns[:3]), data=data)
+    return _segment(
+        "action_receipt", "STRUCTURAL_ONLY",
+        "intent/decision/result complete; JCS payload_digest matches; "
+        "the receipt is NOT signed here and observed outcome is NOT independently verified",
+        data=data,
+        limitations=("action_receipt strict payload binding is deterministic digest binding, "
+                     "not a signature and not proof that an external effect occurred",),
+    )
+
+
 _READERS = {
     "package": _package,
     "delegation": _delegation,
     "authority_at_dispatch": _authority,
+    "action_receipt": _action_receipt,
     "receipt_chain": _receipt_chain,
 }
 

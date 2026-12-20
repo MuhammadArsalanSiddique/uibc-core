@@ -1,4 +1,5 @@
 {
+  "action_receipt": "action_receipt.json",
   "authority_at_dispatch": "dispatch/record.json",
   "delegation": "delegation.json",
   "note": "positive read-only trace example; package is unanchored and two segments are STRUCTURAL_ONLY by design",
@@ -8,6 +9,7 @@
     "package",
     "delegation",
     "authority_at_dispatch",
+    "action_receipt",
     "receipt_chain"
   ],
   "schema": "uibc-passport-trace/1"

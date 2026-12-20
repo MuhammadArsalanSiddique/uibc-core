@@ -56,6 +56,8 @@ def test_positive_example_is_verified_where_verified_and_inconclusive_overall():
     assert seg["package"]["data"]["result_scope"] == "unanchored"
     assert seg["delegation"]["status"] == "VERIFIED"
     assert seg["authority_at_dispatch"]["status"] == "STRUCTURAL_ONLY"
+    assert seg["action_receipt"]["status"] == "STRUCTURAL_ONLY"
+    assert seg["action_receipt"]["data"]["digest_bound"] is True
     assert seg["receipt_chain"]["status"] == "STRUCTURAL_ONLY"
     assert pt.exit_code(report) == 3
 
@@ -105,6 +107,29 @@ def test_tampered_delegation_is_fail(tmp_path):
     assert report["segments"]["delegation"]["status"] == "FAIL"
     assert report["result"] == "FAIL"
     assert pt.exit_code(report) == 1
+
+
+def test_tampered_action_receipt_digest_is_fail(tmp_path):
+    case = _case(tmp_path)
+    p = case / "action_receipt.json"
+    receipt = json.loads(p.read_text(encoding="utf-8"))
+    receipt["result"]["outcome"] = "reported-success-without-rehash"
+    p.write_text(json.dumps(receipt), encoding="utf-8")
+    report = pt.trace_case(str(case))
+    assert report["segments"]["action_receipt"]["status"] == "FAIL"
+    assert report["result"] == "FAIL"
+    assert pt.exit_code(report) == 1
+
+
+def test_action_receipt_missing_required_is_inconclusive(tmp_path):
+    case = _case(tmp_path)
+    manifest = _manifest(case)
+    manifest["required"] = ["action_receipt"]
+    manifest.pop("action_receipt")
+    _write_manifest(case, manifest)
+    report = pt.trace_case(str(case))
+    assert report["segments"]["action_receipt"]["status"] == "ABSENT"
+    assert report["result"] == "INCONCLUSIVE"
 
 
 def test_tampered_dispatched_bytes_is_fail(tmp_path):
