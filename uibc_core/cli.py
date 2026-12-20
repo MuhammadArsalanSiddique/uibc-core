@@ -2444,6 +2444,23 @@ def cmd_verify_ots(args):
     sys.exit(0 if result == "PASS" else 1 if result == "FAIL" else 3)
 
 
+def cmd_exit_code(args):
+    """Turn a verify-style report JSON into the documented process exit code."""
+    from . import verify as _verify
+    try:
+        with open(os.path.abspath(args.file), "r", encoding="utf-8") as fh:
+            report = json.load(fh)
+        if not isinstance(report, dict):
+            raise ValueError("report is not a JSON object")
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+        print("error: cannot read report: %s" % exc, file=sys.stderr)
+        sys.exit(6)
+    code = _verify.exit_code(report)
+    print(json.dumps({"result": report.get("result"), "exit_code": code},
+                     ensure_ascii=False, sort_keys=True))
+    sys.exit(code)
+
+
 def main():
     _utf8_stdout()
     ap = argparse.ArgumentParser(prog="uibc", description="UIBC Core CLI v%s [PROPOSAL]" % __version__)
@@ -2855,6 +2872,11 @@ def main():
     p.add_argument("--block-json", default=None,
                    help="offline block object/list (height + merkle_root); needed for PASS with Bitcoin attestations")
     p.set_defaults(func=cmd_verify_ots)
+
+    p = sub.add_parser("exit-code",
+                       help="map a verify-style report JSON to its documented process exit code")
+    p.add_argument("file", help="JSON object with a result field (PASS/FAIL/INCONCLUSIVE/EXPIRED/REVOKED/ERROR)")
+    p.set_defaults(func=cmd_exit_code)
 
     args = ap.parse_args()
     args.func(args)
