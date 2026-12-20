@@ -1,16 +1,16 @@
 {
  "_type": "https://in-toto.io/Statement/v1",
  "predicateType": "https://github.com/UIBC/uibc-core/attestation/outsider-rerun/v0.1",
- "generated_at": "2026-12-20T09:24:09Z",
- "tree_sha256": "9df7c2d2c319d2ea3071f8745cca285569f4d5567837f5cd98ccc8a10562b3b6",
+ "generated_at": "2026-12-20T09:32:17Z",
+ "tree_sha256": "45119e8ed42c191a226ac501ca11b682d269d5e44506e052a2872f637f4fc7f2",
  "files_hashed": 3554,
- "content_sha256": "8d11e39b63f04c3c73a84db6838ac0f843aae6c89595d4caf73e2ad48b37f665",
+ "content_sha256": "9c3ced97b6c16fe13b6e7b8593940cd91a29e416930da9412a180cfca19b3084",
  "content_files": 3554,
- "content_lf_sha256": "0703d00c25c35cc0f1f4bfa4ac7896746e72f14ef50b51aca951671aa6840586",
+ "content_lf_sha256": "c920afd8281cfee87a62883492a885d60c2e82fd3e6a0827728e9b266c528cf7",
  "delivery": "commit",
  "files_manifest": {
   "path": "docs/OUTSIDER-FILES.txt",
-  "sha256": "263915631956c27451d1c44f73c4e5ff8f559ed7920d3b8aad212e0d8017891b",
+  "sha256": "75a99041fb7d9c0e10dd8e6b5ab446aa553bca648ad11818ceaa96048b43d226",
   "entries": 3554
  },
  "files_manifest_lf": {
@@ -1152,7 +1152,7 @@
   "docs/CASE-DIGEST.md": "e613c533b312c94a3a96904ad8de361d6e005160650b4da3464f68bb232443fb",
   "docs/CHECK-MATRIX.md": "4027ecf43ef52cb8e59b828c6563410efe17c8a77d4c6f5d4f30e1676848c5e7",
   "docs/CHECK-MATRIX.svg": "ff0174fdf26cbdea551a4791b4f89b64756c473791d652384ea824d091e0e096",
-  "docs/CHECKS-REFERENCE.md": "dd1124bf22a792ceaf2d33bb76533713e1437a8132fe9808d06603888a102ff8",
+  "docs/CHECKS-REFERENCE.md": "1491023e6990282e6b090ebc4b82f6cd92640208d6e345ba0f61c9165ebb9875",
   "docs/CITATION-REACHABILITY.md": "66d8efac3998b3dadd661ca3b2d62a05605589a0ba904034a9d347c983381601",
   "docs/CITES.md": "857697e4f6bca83c115ced350298ce6b53574b859db5ab39537c895a5f720886",
   "docs/CLAIM-REASONS.json": "316480e48cb47d015c6ec140bdbd7e98760827449f0a52367819f6b4851e5137",
@@ -2596,7 +2596,7 @@
   "tests/test_errata.py": "6dec5ca8de1c8f553d1fe6c41df670b205af978ec683cbc8c8694652115e7b02",
   "tests/test_eth_sig.py": "294cf833577ac76ae6a5801597dbc3e826565ab2062af46c4200a58e7c4048c7",
   "tests/test_evidence_chain.py": "58e363e90b15f56fdf0356c44080e6932269a3d3a5f15a92720ccce885ae06f5",
-  "tests/test_evidence_index.py": "649b4f68c8934d204614a26364b60ca232b2c05085ea86dc975e302f2136ccdf",
+  "tests/test_evidence_index.py": "df75cfa113b44437b67b8f56ac57ee54e8c687bc233546c342293a1eb90c307a",
   "tests/test_evidence_method.py": "b874458165b3e6d9ffe443d1747c6873abe3378f0f77e652964320817fed11e1",
   "tests/test_evidence_type_vocabulary.py": "1f771f257447113273c98998a23e49d905cd1753572c4a294b3cfb644ae49033",
   "tests/test_evolution.py": "c870dec66dfd518fd6bbaa79d8d9bf1d1ad5db101d97c04cf61246b4a2afc825",
@@ -3953,9 +3953,9 @@
    ],
    "missing": [],
    "ok": true,
-   "seconds": 2.8,
+   "seconds": 2.7,
    "stdout_sha256": "57e2bcc6e2058e8344571fffd0dad29edee4ed9354659df94054aaba1f8141af",
-   "tail": "45 passed, 1 warning in 2.31s"
+   "tail": "45 passed, 1 warning in 2.26s"
   }
  ],
  "ok": true
