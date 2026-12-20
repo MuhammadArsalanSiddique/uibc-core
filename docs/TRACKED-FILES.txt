@@ -2903,6 +2903,7 @@ tests/test_verify_schema_name.py
 tests/test_version_floor.py
 tests/test_vocabulary.py
 tests/test_weekly_report.py
+tests/test_witness_quorum.py
 tests/test_witnesses.py
 tests/test_workload_identity.py
 tests/test_zambo_interop.py
