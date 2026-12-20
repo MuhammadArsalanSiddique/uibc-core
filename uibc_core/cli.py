@@ -2346,6 +2346,26 @@ def cmd_verify_witness_quorum(args):
     sys.exit(0 if ok else 1)
 
 
+def cmd_verify_signed_chain(args):
+    """Verify the opt-in uibc-signed-chain/1 profile (links + envelope signatures)."""
+    from . import signed_chain as sc
+
+    path = os.path.abspath(args.file)
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            doc = json.load(fh)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        print("error: cannot read %s: %s" % (path, exc), file=sys.stderr)
+        sys.exit(3)
+    trusted = getattr(args, "trusted_key", None)
+    if trusted:
+        trusted = list(dict.fromkeys(trusted))
+    report = sc.verify_signed_chain(doc, trusted_keys=trusted)
+    print(json.dumps(report, ensure_ascii=False, sort_keys=True))
+    result = report.get("result")
+    sys.exit(0 if result == "PASS" else 1 if result == "FAIL" else 3)
+
+
 def main():
     _utf8_stdout()
     ap = argparse.ArgumentParser(prog="uibc", description="UIBC Core CLI v%s [PROPOSAL]" % __version__)
@@ -2730,6 +2750,14 @@ def main():
                        help="verify k-of-n witness cosignatures over a checkpoint head")
     p.add_argument("file", help="JSON with policy, cosignatures, checkpoint_head, seal_public_key")
     p.set_defaults(func=cmd_verify_witness_quorum)
+
+    p = sub.add_parser("verify-signed-chain",
+                       help="verify uibc-signed-chain/1 links + Ed25519 envelope signatures")
+    p.add_argument("file", help="JSON document with schema uibc-signed-chain/1")
+    p.add_argument("--trusted-key", dest="trusted_key", action="append", default=None,
+                   metavar="HEX", help="out-of-band trusted Ed25519 public key (repeatable); "
+                                       "without it PASS is impossible (INCONCLUSIVE)")
+    p.set_defaults(func=cmd_verify_signed_chain)
 
     args = ap.parse_args()
     args.func(args)
