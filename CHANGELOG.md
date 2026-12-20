@@ -10,6 +10,7 @@
 - **`passport-trace` 接入 action_receipt 段**：manifest 可声明 `action_receipt` 路径；reader 用 `audit_receipt(strict_digest=True)`，完整且 JCS 摘要匹配→`STRUCTURAL_ONLY`（不冒充已签/已证效果），缺字段→INCONCLUSIVE，摘要不匹配/结构失败→FAIL。正向 example 增加 action_receipt（整体仍 INCONCLUSIVE）；新增 2 条测试（改 result 保留旧 digest FAIL、required 缺失 INCONCLUSIVE）。
 - **`uibc verify-authority-at-dispatch` CLI 接线**：把已有 `authority_at_dispatch.judge_case` 暴露为子命令（支持 record.json 或 case 目录）；exit 0 allow / 1 refuse / 3 unreadable error；JSON 输出保留 8 项拒绝码。边界不变：只判记录内部一致性，不验 authority evidence 签名/来源/效果。新增 `tests/test_authority_at_dispatch_cli.py` 3 条（allow、payload mismatch refuse、缺失/不可读 error）。
 - **真 m-of-n 独立签名授权（multisig，不是秘密分享门限签名）**：新增 `uibc_core/authority_multisig.py`（schema `uibc-authority-multisig/1`）与 CLI `uibc verify-authority-multisig FILE`；signing message = domain `uibc-authority-multisig/1\0` + JCS(schema/action/policy)；PASS 需 ≥threshold 个 distinct authorized Ed25519 keys 对同一 action+policy 有效签名。重复 signer 不重复计数、未授权 key、篡改 action/policy、threshold 超过授权 key 数均拒绝。**不做时钟/过期/吊销/真实独立性/秘密分享门限密码**。新增 `tests/test_authority_multisig.py` 7 条（2-of-3 PASS、重复 signer、未授权 signer、改 action、改 policy、threshold 无效、CLI 0/1/3）。
+- **`passport-trace` 接入 authority_multisig 段**：manifest 可声明 `authority_multisig` 路径；verify_multisig PASS→`VERIFIED`（distinct authorized Ed25519 签名达 threshold；不证签名者独立/诚实/动作已执行），FAIL→FAIL；example 加入 2-of-3 签名记录，required 共 6 段；新增 1 条 trace 测试（篡改 multisig action→FAIL），更新 required 子集测试包含 multisig 后 PASS。
 
 ## 未发布 — 2026-12-20（docker-verify base-pin 401：官方镜像缺 library/ 命名空间）
 

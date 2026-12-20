@@ -1,11 +1,13 @@
 """Read-only orchestration of the evidence already present in a case directory.
 
-This is a *report composer*, not a new source of trust.  It calls five existing
+This is a *report composer*, not a new source of trust.  It calls six existing
 readers and carries their own limits into the output instead of averaging them
 into one green tick:
 
 ``package``               ``verify.verify`` over a ``.uibc`` package.
 ``delegation``            ``delegation_chain.judge_record`` (real Ed25519 checks).
+``authority_multisig``    ``authority_multisig.verify_multisig`` (distinct authorized Ed25519
+                          approvals over action+policy; not secret-shared threshold crypto).
 ``authority_at_dispatch`` ``authority_at_dispatch.judge_case`` (record-internal).
 ``action_receipt``        ``action_receipt.audit_receipt(strict_digest=True)``
                           (structural completeness + JCS payload binding only).
@@ -36,6 +38,7 @@ import json
 import os
 
 from . import action_receipt as receipt_reader
+from . import authority_multisig as multisig_reader
 from . import authority_at_dispatch as aad
 from . import chain as linear_chain
 from . import delegation_chain as dc
@@ -43,7 +46,8 @@ from . import verify as verifier
 
 SCHEMA = "uibc-passport-trace/1"
 MANIFEST_NAME = "passport-trace.json"
-SEGMENTS = ("package", "delegation", "authority_at_dispatch", "action_receipt", "receipt_chain")
+SEGMENTS = ("package", "delegation", "authority_multisig", "authority_at_dispatch",
+            "action_receipt", "receipt_chain")
 RESULTS = ("PASS", "FAIL", "INCONCLUSIVE")
 _STATUS = ("VERIFIED", "STRUCTURAL_ONLY", "INCONCLUSIVE", "FAIL", "ERROR", "ABSENT")
 
@@ -154,6 +158,30 @@ def _authority(path: str) -> dict:
                     "refused: %s (%s)" % (verdict.get("reason"), verdict.get("finding")), data=verdict)
 
 
+def _authority_multisig(path: str) -> dict:
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            record = json.load(fh)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return _segment("authority_multisig", "ERROR", "cannot read multisig record: %s" % exc)
+    try:
+        report = multisig_reader.verify_multisig(record)
+    except Exception as exc:  # noqa: BLE001
+        return _segment("authority_multisig", "ERROR", "%s: %s" % (type(exc).__name__, exc))
+    if report.get("result") == "PASS":
+        return _segment(
+            "authority_multisig", "VERIFIED",
+            "%d distinct authorized Ed25519 signer(s) met threshold %s over the signed action+policy"
+            % (report.get("valid_signers"), report.get("threshold")),
+            data=report,
+            limitations=("multisig verifies distinct authorized keys' signatures over action+policy; "
+                         "it does not prove those key holders are independent/honest, "
+                         "nor that the action was executed",),
+        )
+    return _segment("authority_multisig", "FAIL",
+                    "multisig refused: %s" % "; ".join(report.get("reasons", [])[:4]), data=report)
+
+
 def _receipt_chain(path: str) -> dict:
     try:
         with open(path, "r", encoding="utf-8") as fh:
@@ -210,6 +238,7 @@ def _action_receipt(path: str) -> dict:
 _READERS = {
     "package": _package,
     "delegation": _delegation,
+    "authority_multisig": _authority_multisig,
     "authority_at_dispatch": _authority,
     "action_receipt": _action_receipt,
     "receipt_chain": _receipt_chain,

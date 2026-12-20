@@ -55,6 +55,8 @@ def test_positive_example_is_verified_where_verified_and_inconclusive_overall():
     assert seg["package"]["status"] == "VERIFIED"
     assert seg["package"]["data"]["result_scope"] == "unanchored"
     assert seg["delegation"]["status"] == "VERIFIED"
+    assert seg["authority_multisig"]["status"] == "VERIFIED"
+    assert seg["authority_multisig"]["data"]["valid_signers"] == 2
     assert seg["authority_at_dispatch"]["status"] == "STRUCTURAL_ONLY"
     assert seg["action_receipt"]["status"] == "STRUCTURAL_ONLY"
     assert seg["action_receipt"]["data"]["digest_bound"] is True
@@ -65,7 +67,7 @@ def test_positive_example_is_verified_where_verified_and_inconclusive_overall():
 def test_required_subset_of_verified_segments_passes(tmp_path):
     case = _case(tmp_path)
     manifest = _manifest(case)
-    manifest["required"] = ["package", "delegation"]
+    manifest["required"] = ["package", "delegation", "authority_multisig"]
     _write_manifest(case, manifest)
     report = pt.trace_case(str(case))
     assert report["result"] == "PASS", report
@@ -121,6 +123,18 @@ def test_tampered_action_receipt_digest_is_fail(tmp_path):
     assert pt.exit_code(report) == 1
 
 
+def test_tampered_multisig_action_is_fail(tmp_path):
+    case = _case(tmp_path)
+    p = case / "authority_multisig.json"
+    record = json.loads(p.read_text(encoding="utf-8"))
+    record["action"]["target"] = "attacker-controlled"
+    p.write_text(json.dumps(record), encoding="utf-8")
+    report = pt.trace_case(str(case))
+    assert report["segments"]["authority_multisig"]["status"] == "FAIL"
+    assert report["result"] == "FAIL"
+    assert pt.exit_code(report) == 1
+
+
 def test_action_receipt_missing_required_is_inconclusive(tmp_path):
     case = _case(tmp_path)
     manifest = _manifest(case)
@@ -169,7 +183,7 @@ def test_cli_exit_codes_and_human_output(tmp_path):
     # make required segments verified -> PASS -> 0
     case = _case(tmp_path)
     manifest = _manifest(case)
-    manifest["required"] = ["package", "delegation"]
+    manifest["required"] = ["package", "delegation", "authority_multisig"]
     _write_manifest(case, manifest)
     r = _run_cli(case, as_json=False)
     assert r.returncode == 0, (r.stdout, r.stderr)
