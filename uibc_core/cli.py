@@ -2478,7 +2478,7 @@ def cmd_verify_effect_attestation(args):
 def cmd_verify_sd_jwt(args):
     """Run the existing structural SD-JWT presentation check and map its checks."""
     from . import sd_jwt
-    from .release_gate import FAIL, PASS, UNKNOWN
+    from .release_gate import FAIL, UNKNOWN
     path = os.path.abspath(args.file)
     try:
         with open(path, "r", encoding="utf-8") as fh:
