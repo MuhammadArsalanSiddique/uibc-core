@@ -826,12 +826,21 @@ def cmd_verify(args):
         except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
             print(f"error: cannot read --ots-block-json: {exc}", file=sys.stderr)
             sys.exit(3)
+    rekor_log_key = None
+    if getattr(args, "rekor_log_key", None):
+        try:
+            with open(args.rekor_log_key, "rb") as fh:
+                rekor_log_key = fh.read()
+        except OSError as exc:
+            print(f"error: cannot read --rekor-log-key: {exc}", file=sys.stderr)
+            sys.exit(3)
     try:
         report = verify(pkg, key=key, pubkey=pubkey,
                         expect_head=getattr(args, "expect_head", None),
                         strict=getattr(args, "strict", False),
                         state_file=getattr(args, "state_file", None),
-                        tsa_ca=tsa_ca, ots_block_headers=ots_block_headers)
+                        tsa_ca=tsa_ca, ots_block_headers=ots_block_headers,
+                        rekor_log_key=rekor_log_key)
     except SystemExit:
         raise
     except Exception as exc:                        # a package we cannot even read
@@ -2530,6 +2539,9 @@ def main():
     p.add_argument("--ots-block-json", dest="ots_block_json", default=None, metavar="JSON",
                    help="offline block object/list (height + merkle_root) for S16 OpenTimestamps "
                         "proofs; without matching headers an OTS anchor stays INCONCLUSIVE")
+    p.add_argument("--rekor-log-key", dest="rekor_log_key", default=None, metavar="PEM",
+                   help="out-of-band Rekor log public key for S16 Rekor inclusion/checkpoint "
+                        "verification; without it a Rekor anchor stays INCONCLUSIVE")
     p.add_argument("--state-file", dest="state_file", default=None, metavar="JSON",
                    help="remember the last accepted head here (S19). Compared on the "
                         "next run, so a rollback is refused without the caller "

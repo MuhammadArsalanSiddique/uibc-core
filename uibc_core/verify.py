@@ -398,7 +398,7 @@ def _semantic_problems(obj, path="", now=None, future_skew_s=300):
 def _verify_impl(package_dir: str, key: bytes = None, pubkey: bytes = None,
                  expect_head: str = None, strict: bool = False,
                  state_file: str = None, tsa_ca: bytes = None,
-                 ots_block_headers=None) -> dict:
+                 ots_block_headers=None, rekor_log_key: bytes = None) -> dict:
     """Verify a submission.uibc package directory. Returns a report dict.
     Seal v0.3 verdict semantics (docs/verdict-and-seal-semantics.md):
 
@@ -1063,6 +1063,45 @@ def _verify_impl(package_dir: str, key: bytes = None, pubkey: bytes = None,
                                   + "; ".join(ots_report.get("reasons", [])[:3]),
                     })
                     ok = False
+        elif isinstance(ext, dict) and ext.get("scheme") == "rekor":
+            from . import rekor_anchor as _ra
+            rel_data = ext.get("digest_of") or "manifest.json"
+            entry_rel = ext.get("entry") or ""
+            rk_problems = []
+            import hashlib as _hl
+            try:
+                with open(os.path.join(package_dir, rel_data), "rb") as fh:
+                    rk_data_digest = _hl.sha256(fh.read()).hexdigest()
+            except OSError:
+                rk_data_digest = None
+                rk_problems.append("cannot read anchored file %r" % rel_data)
+            try:
+                with open(os.path.join(package_dir, entry_rel), "r", encoding="utf-8") as fh:
+                    rk_entry = json.load(fh)
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+                rk_entry = None
+                rk_problems.append("cannot read Rekor entry %r" % entry_rel)
+            if rk_problems:
+                record("S16", "external timestamp (RFC 3161)", False,
+                       "; ".join(rk_problems[:3]))
+            else:
+                rk_report = _ra.verify_entry(rk_entry, rekor_log_key, rk_data_digest)
+                rk_state = rk_report.get("result")
+                if rk_state == "PASS":
+                    record("S16", "external timestamp (RFC 3161)", True,
+                           "Rekor inclusion path folds to checkpoint root and entry body digest "
+                           "binds %r SHA256; checkpoint signature verified offline with "
+                           "caller-supplied Rekor log key (log index %s)"
+                           % (rel_data, rk_report.get("proof_log_index")))
+                elif rk_state == "FAIL":
+                    record("S16", "external timestamp (RFC 3161)", False,
+                           "Rekor: " + "; ".join(rk_report.get("reasons", [])[:3]))
+                else:
+                    checks.append({"id": "S16", "name": "external timestamp (RFC 3161)",
+                                   "result": "INCONCLUSIVE",
+                                   "detail": "Rekor entry not yet enough for PASS: "
+                                             + "; ".join(rk_report.get("reasons", [])[:3])})
+                    ok = False
         elif not _tsa.HAVE_ASN1:
             checks.append({"id": "S16", "name": "external timestamp (RFC 3161)",
                            "result": "INCONCLUSIVE",
@@ -1628,7 +1667,7 @@ def _verify_impl(package_dir: str, key: bytes = None, pubkey: bytes = None,
 def verify(package_dir: str, key: bytes = None, pubkey: bytes = None,
            expect_head: str = None, strict: bool = False,
            state_file: str = None, tsa_ca: bytes = None,
-           ots_block_headers=None) -> dict:
+           ots_block_headers=None, rekor_log_key: bytes = None) -> dict:
     """Fail-closed wrapper: a verifier must return a verdict, never crash.
 
     Red-team RT06 put a NaN into manifest.json. json accepts NaN, RFC 8785 does
@@ -1640,7 +1679,8 @@ def verify(package_dir: str, key: bytes = None, pubkey: bytes = None,
         result = _verify_impl(package_dir, key=key, pubkey=pubkey,
                               expect_head=expect_head, strict=strict,
                               state_file=state_file, tsa_ca=tsa_ca,
-                              ots_block_headers=ots_block_headers)
+                              ots_block_headers=ots_block_headers,
+                              rekor_log_key=rekor_log_key)
         result["strict"] = bool(strict)
         # Some checks are appended from a dozen hand-written branches (S6 alone
         # has fourteen). Rather than touch each one and still miss a path, the
