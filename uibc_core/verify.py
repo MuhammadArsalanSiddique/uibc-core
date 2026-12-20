@@ -397,7 +397,8 @@ def _semantic_problems(obj, path="", now=None, future_skew_s=300):
 
 def _verify_impl(package_dir: str, key: bytes = None, pubkey: bytes = None,
                  expect_head: str = None, strict: bool = False,
-                 state_file: str = None, tsa_ca: bytes = None) -> dict:
+                 state_file: str = None, tsa_ca: bytes = None,
+                 ots_block_headers=None) -> dict:
     """Verify a submission.uibc package directory. Returns a report dict.
     Seal v0.3 verdict semantics (docs/verdict-and-seal-semantics.md):
 
@@ -1023,7 +1024,46 @@ def _verify_impl(package_dir: str, key: bytes = None, pubkey: bytes = None,
         from . import tsa as _tsa
         ext = _load_json(ext_file)
         ext_problems = []
-        if not _tsa.HAVE_ASN1:
+        if isinstance(ext, dict) and ext.get("scheme") == "opentimestamps":
+            from . import ots_anchor as _oa
+            rel_data = ext.get("digest_of") or "manifest.json"
+            proof_rel = ext.get("ots") or ext.get("proof") or ""
+            ots_problems = []
+            try:
+                with open(os.path.join(package_dir, rel_data), "rb") as fh:
+                    ots_data = fh.read()
+            except OSError:
+                ots_data = None
+                ots_problems.append("cannot read anchored file %r" % rel_data)
+            try:
+                with open(os.path.join(package_dir, proof_rel), "rb") as fh:
+                    ots_proof = fh.read()
+            except OSError:
+                ots_proof = None
+                ots_problems.append("cannot read OTS proof %r" % proof_rel)
+            if ots_problems:
+                record("S16", "external timestamp (RFC 3161)", False,
+                       "; ".join(ots_problems[:3]))
+            else:
+                ots_report = _oa.verify_ots(ots_data, ots_proof, ots_block_headers)
+                ots_state = ots_report.get("result")
+                if ots_state == "PASS":
+                    record("S16", "external timestamp (RFC 3161)", True,
+                           "OpenTimestamps proof dates %r; %d block header(s) matched "
+                           "caller-supplied block JSON; proof digest bound to file SHA256"
+                           % (rel_data, ots_report.get("checked_blocks", 0)))
+                elif ots_state == "FAIL":
+                    record("S16", "external timestamp (RFC 3161)", False,
+                           "OpenTimestamps: " + "; ".join(ots_report.get("reasons", [])[:3]))
+                else:
+                    checks.append({
+                        "id": "S16", "name": "external timestamp (RFC 3161)",
+                        "result": "INCONCLUSIVE",
+                        "detail": "OpenTimestamps proof not yet enough for PASS: "
+                                  + "; ".join(ots_report.get("reasons", [])[:3]),
+                    })
+                    ok = False
+        elif not _tsa.HAVE_ASN1:
             checks.append({"id": "S16", "name": "external timestamp (RFC 3161)",
                            "result": "INCONCLUSIVE",
                            "detail": "verifier lacks asn1crypto; a token in the package "
@@ -1587,7 +1627,8 @@ def _verify_impl(package_dir: str, key: bytes = None, pubkey: bytes = None,
 
 def verify(package_dir: str, key: bytes = None, pubkey: bytes = None,
            expect_head: str = None, strict: bool = False,
-           state_file: str = None, tsa_ca: bytes = None) -> dict:
+           state_file: str = None, tsa_ca: bytes = None,
+           ots_block_headers=None) -> dict:
     """Fail-closed wrapper: a verifier must return a verdict, never crash.
 
     Red-team RT06 put a NaN into manifest.json. json accepts NaN, RFC 8785 does
@@ -1598,7 +1639,8 @@ def verify(package_dir: str, key: bytes = None, pubkey: bytes = None,
     try:
         result = _verify_impl(package_dir, key=key, pubkey=pubkey,
                               expect_head=expect_head, strict=strict,
-                              state_file=state_file, tsa_ca=tsa_ca)
+                              state_file=state_file, tsa_ca=tsa_ca,
+                              ots_block_headers=ots_block_headers)
         result["strict"] = bool(strict)
         # Some checks are appended from a dozen hand-written branches (S6 alone
         # has fourteen). Rather than touch each one and still miss a path, the

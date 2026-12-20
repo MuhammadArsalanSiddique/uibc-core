@@ -818,12 +818,20 @@ def cmd_verify(args):
         except OSError as exc:
             print(f"error: cannot read --tsa-ca bundle: {exc}", file=sys.stderr)
             sys.exit(3)
+    ots_block_headers = None
+    if getattr(args, "ots_block_json", None):
+        try:
+            with open(args.ots_block_json, "r", encoding="utf-8") as fh:
+                ots_block_headers = json.load(fh)
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            print(f"error: cannot read --ots-block-json: {exc}", file=sys.stderr)
+            sys.exit(3)
     try:
         report = verify(pkg, key=key, pubkey=pubkey,
                         expect_head=getattr(args, "expect_head", None),
                         strict=getattr(args, "strict", False),
                         state_file=getattr(args, "state_file", None),
-                        tsa_ca=tsa_ca)
+                        tsa_ca=tsa_ca, ots_block_headers=ots_block_headers)
     except SystemExit:
         raise
     except Exception as exc:                        # a package we cannot even read
@@ -2519,6 +2527,9 @@ def main():
     p.add_argument("--tsa-ca", dest="tsa_ca", default=None, metavar="PEM",
                    help="out-of-band CA bundle for S16 RFC 3161 verification; when supplied, "
                         "the package-carried CA bundle is NOT used as the trust root")
+    p.add_argument("--ots-block-json", dest="ots_block_json", default=None, metavar="JSON",
+                   help="offline block object/list (height + merkle_root) for S16 OpenTimestamps "
+                        "proofs; without matching headers an OTS anchor stays INCONCLUSIVE")
     p.add_argument("--state-file", dest="state_file", default=None, metavar="JSON",
                    help="remember the last accepted head here (S19). Compared on the "
                         "next run, so a rollback is refused without the caller "
