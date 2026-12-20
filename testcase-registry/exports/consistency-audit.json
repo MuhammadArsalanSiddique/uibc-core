@@ -1,0 +1,29 @@
+{
+  "meta": {
+    "cases": 394,
+    "candidates": 0,
+    "standards": 44,
+    "codes": 38,
+    "oracles": 30,
+    "defects": 11,
+    "probes": 8,
+    "evidence": 4,
+    "error_count": 0,
+    "warning_count": 1
+  },
+  "errors": [],
+  "warnings": [
+    "内容重复待回源核对: ['TC-VEC-017', 'TC-VEC-018']"
+  ],
+  "checks": {
+    "std_binding_two_way": {
+      "case_side": 29,
+      "std_side": 29
+    },
+    "code_oracle": {
+      "relations": 20,
+      "code_side": 20,
+      "oracle_grounds": 20
+    }
+  }
+}
