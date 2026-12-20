@@ -201,7 +201,10 @@ def main(argv=None):
     drift_path = os.path.join(root, DRIFT)
     drift_text = i18n_drift.render(i18n_drift.rows(root, skip=access.SELF_WRITTEN))
 
-    if args.check:
+    # --require-ok is a gate verdict, not a write request: a gate that silently
+    # rewrites the committed report while checking it makes test order observable.
+    # Rebuild explicitly only when neither --check nor --require-ok was passed.
+    if args.check or args.require_ok:
         old = access.load_json(json_path, None)
         with open(page_path, encoding="utf-8") as fh:
             old_text = fh.read()
