@@ -2275,6 +2275,26 @@ def cmd_verify_authority_at_dispatch(args):
     sys.exit(0 if verdict.get("decision") == "allow" else 1)
 
 
+def cmd_verify_authority_multisig(args):
+    """Verify an offline m-of-n independent-signature authorization record."""
+    from . import authority_multisig as am
+
+    path = os.path.abspath(args.file)
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            record = json.load(fh)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        print("error: cannot read %s: %s" % (path, exc), file=sys.stderr)
+        sys.exit(3)
+    try:
+        report = am.verify_multisig(record)
+    except Exception as exc:  # noqa: BLE001
+        print("error: cannot verify multisig record: %s" % exc, file=sys.stderr)
+        sys.exit(3)
+    print(json.dumps(report, ensure_ascii=False, sort_keys=True))
+    sys.exit(0 if report.get("result") == "PASS" else 1)
+
+
 def main():
     _utf8_stdout()
     ap = argparse.ArgumentParser(prog="uibc", description="UIBC Core CLI v%s [PROPOSAL]" % __version__)
@@ -2644,6 +2664,11 @@ def main():
                        help="judge one authority-at-dispatch record (0 allow / 1 refuse / 3 error)")
     p.add_argument("case", help="record.json file or its case directory")
     p.set_defaults(func=cmd_verify_authority_at_dispatch)
+
+    p = sub.add_parser("verify-authority-multisig",
+                       help="verify offline m-of-n independent-signature authorization record")
+    p.add_argument("file", help="JSON record with schema uibc-authority-multisig/1")
+    p.set_defaults(func=cmd_verify_authority_multisig)
 
     args = ap.parse_args()
     args.func(args)
