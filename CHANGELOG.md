@@ -17,6 +17,7 @@
 - **透明日志证明 CLI 化（RFC 6962）**：新增 `uibc verify-tlog FILE`，离线验证 `kind=inclusion`（index/size/leaf_hex/root_hex/proof）或 `kind=consistency`（m/n/old_root_hex/new_root_hex/proof）；直接复用 `tlog.verify_inclusion_standalone` / `verify_consistency_standalone`；exit 0 PASS / 1 FAIL / 3 malformed。新增 `tests/test_tlog_cli.py` 5 条（inclusion PASS、篡改 root/删节点 FAIL、consistency PASS、篡改 old_root FAIL、坏 kind/hex/缺字段 3）。**这是验证已有日志证明的能力，不是已运营公共日志或外部 witness。**
 - **access_gate `--require-ok` 不再写盘（测试顺序污染修复）**：此前 `--require-ok` 未带 `--check` 会重建并覆盖 `governance/access-report.json` / `docs/ACCESSIBILITY.md`；在 CI 上若该测试先于 `--check` 运行，会用运行环境重写已提交报告，导致后续 access/outsider/reseal 测试看到 receipt 与树不一致（3.10 job 实测 3 failed）。现在 `--check` 或 `--require-ok` 都走只读路径；显式重建仍需不带这两个 flag 运行 `python tools/access_gate.py`。原有 gate 退出码语义不变（NOT OK → 2）。
 - **access_gate 跨解释器可比性**：`--check` 对比时忽略 `deployment.low_resource` / `deployment.resources` 两组实时探测结果（tracemalloc 峰值随 Python 3.10/3.13 与主机变化）；报告页面仍展示实测值，但其他机器读同一提交不再把“环境不同”误判为报告过期。修掉 head 32efc1d5 CI 3.10 的 access 两项失败。
+- **low-resource 判据去抖**：`probe_low_resource` 的 flat_with_size/flat_with_count 不再用额外的 1.6x 比值门槛（不同 Python/忙碌 runner 的 tracemalloc 峰值会抖动），改为硬约束：1 MB→16 MB 与 1→12 包均在 8 MB ceiling 以下；16 MB 输入无法在 8 MB ceiling 下被整体缓冲，仍可区分流式路径与旧缓冲实现。保持报告 committed 页面在 CI 3.10 上与本地一致。
 
 ## 未发布 — 2026-12-20（docker-verify base-pin 401：官方镜像缺 library/ 命名空间）
 
