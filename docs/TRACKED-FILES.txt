@@ -2419,6 +2419,7 @@ tests/test_authority_at_dispatch.py
 tests/test_authority_at_dispatch_cli.py
 tests/test_authority_at_dispatch_corpus.py
 tests/test_authority_lifecycle.py
+tests/test_authority_multisig.py
 tests/test_authority_quorum.py
 tests/test_autonomy.py
 tests/test_axis_provenance.py
@@ -3391,6 +3392,7 @@ uibc_core/auth_type.py
 uibc_core/authority_age.py
 uibc_core/authority_at_dispatch.py
 uibc_core/authority_lifecycle.py
+uibc_core/authority_multisig.py
 uibc_core/authority_quorum.py
 uibc_core/autonomy.py
 uibc_core/basis.py
