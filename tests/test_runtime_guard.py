@@ -58,3 +58,17 @@ def test_unreadable_case_fails_closed(tmp_path):
     calls = []
     out = runtime.guard_dispatch(tmp_path / "missing", lambda: calls.append("ran"))
     assert out["decision"] == "deny" and out["executed"] is False and calls == []
+
+
+def test_timeout_after_dispatch_writes_refusal_receipt_with_unknown_outcome(tmp_path):
+    case = _case(tmp_path)
+    log = tmp_path / "timeout.json"
+    def slow():
+        raise TimeoutError("exceeded 5s")
+    out = runtime.guard_dispatch(case, slow, refuse_log=str(log))
+    assert out["decision"] == "timeout" and out["executed"] is True
+    assert out["outcome"] == "unknown"
+    saved = json.loads(log.read_text(encoding="utf-8"))
+    assert saved["reason"] == "timeout" and saved["blocked"] is False
+    assert saved["outcome"] == "unknown"
+    assert "action may have partially executed, effect unknown" in saved["note"]

@@ -111,8 +111,21 @@ def guard_dispatch(record_path, execute, refuse_log=None):
                   "finding": type(exc).__name__, "record_digest": None}
         decision, reason = "deny", "unreadable_or_error"
     if decision == "allow":
-        return {"decision": "allow", "executed": True,
-                "report": report, "result": execute()}
+        try:
+            return {"decision": "allow", "executed": True,
+                    "report": report, "result": execute()}
+        except TimeoutError as exc:
+            out = {"decision": "timeout", "executed": True, "outcome": "unknown",
+                   "report": report, "error": str(exc)}
+            if refuse_log:
+                with open(refuse_log, "w", encoding="utf-8", newline="\n") as fh:
+                    json.dump({"schema": "uibc-runtime-refusal/1", "blocked": False,
+                               "reason": "timeout", "outcome": "unknown", "report": report,
+                               "note": "callable raised TimeoutError after dispatch began; "
+                                       "action may have partially executed, effect unknown"},
+                              fh, ensure_ascii=False, indent=2, sort_keys=True)
+                out["refuse_log"] = refuse_log
+            return out
     out = {"decision": "deny", "executed": False, "report": report}
     if refuse_log:
         with open(refuse_log, "w", encoding="utf-8", newline="\n") as fh:
