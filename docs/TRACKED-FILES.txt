@@ -2416,6 +2416,7 @@ tests/test_auth_type.py
 tests/test_authority_age.py
 tests/test_authority_age_boundary.py
 tests/test_authority_at_dispatch.py
+tests/test_authority_at_dispatch_cli.py
 tests/test_authority_at_dispatch_corpus.py
 tests/test_authority_lifecycle.py
 tests/test_authority_quorum.py
