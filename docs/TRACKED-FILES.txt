@@ -2826,6 +2826,7 @@ tests/test_scitt_cose.py
 tests/test_scitt_cose_emit.py
 tests/test_scitt_crosswalk.py
 tests/test_sd_jwt.py
+tests/test_sd_jwt_cli.py
 tests/test_seal_v03.py
 tests/test_semantics_freeze.py
 tests/test_sep2828_carriage.py
