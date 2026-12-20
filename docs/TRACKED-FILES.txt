@@ -2600,6 +2600,7 @@ tests/test_evidence_type_vocabulary.py
 tests/test_evolution.py
 tests/test_example_is_reproducible.py
 tests/test_execution_chain.py
+tests/test_exit_code_cli.py
 tests/test_exit_matrix.py
 tests/test_expected_list_reconcile_verify.py
 tests/test_expected_reconcile.py
