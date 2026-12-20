@@ -2321,6 +2321,31 @@ def cmd_verify_authority_age(args):
     sys.exit(0 if state == "PASS" else 1 if state == "FAIL" else 3)
 
 
+def cmd_verify_witness_quorum(args):
+    """Verify k-of-n independent witness cosignatures over one checkpoint head."""
+    from . import witness_registry as wr
+
+    path = os.path.abspath(args.file)
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            doc = json.load(fh)
+        if not isinstance(doc, dict):
+            raise ValueError("input is not an object")
+        for field in ("policy", "cosignatures", "checkpoint_head", "seal_public_key"):
+            if field not in doc:
+                raise ValueError("missing field: %s" % field)
+        policy = wr.load_policy(doc["policy"])
+        ok, report = wr.verify_quorum(policy, doc["cosignatures"],
+                                      doc["checkpoint_head"], doc["seal_public_key"])
+    except Exception as exc:  # noqa: BLE001
+        print("error: cannot verify witness quorum %s: %s" % (path, exc), file=sys.stderr)
+        sys.exit(3)
+    out = {"schema": "uibc-witness-quorum-report/1", "result": "PASS" if ok else "FAIL",
+           "witness_quorum": report}
+    print(json.dumps(out, ensure_ascii=False, sort_keys=True))
+    sys.exit(0 if ok else 1)
+
+
 def main():
     _utf8_stdout()
     ap = argparse.ArgumentParser(prog="uibc", description="UIBC Core CLI v%s [PROPOSAL]" % __version__)
@@ -2700,6 +2725,11 @@ def main():
                        help="evaluate authority answer age at validation T and decision A")
     p.add_argument("file", help="JSON with validation_at, decision_at, answers, bounds")
     p.set_defaults(func=cmd_verify_authority_age)
+
+    p = sub.add_parser("verify-witness-quorum",
+                       help="verify k-of-n witness cosignatures over a checkpoint head")
+    p.add_argument("file", help="JSON with policy, cosignatures, checkpoint_head, seal_public_key")
+    p.set_defaults(func=cmd_verify_witness_quorum)
 
     args = ap.parse_args()
     args.func(args)
