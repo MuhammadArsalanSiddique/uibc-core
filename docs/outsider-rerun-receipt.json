@@ -1,16 +1,16 @@
 {
  "_type": "https://in-toto.io/Statement/v1",
  "predicateType": "https://github.com/UIBC/uibc-core/attestation/outsider-rerun/v0.1",
- "generated_at": "2026-12-20T17:42:03Z",
- "tree_sha256": "02e889dff5a796e9b61155f7af57321ff56e8eed4ae6ec1beb72b6c2c084a06e",
+ "generated_at": "2026-12-20T17:52:49Z",
+ "tree_sha256": "36a99aa74435176ba424e9f68b748bf568b2c09db049992feab61b79229b487d",
  "files_hashed": 3576,
- "content_sha256": "3884456617ecad4bd547d432966e9f1983312000f5d58576036bb89e5cb5e3af",
+ "content_sha256": "352fe6748657bee01207a677635f9fb1ed182c4dabe1c001e370f6e69f4b4d84",
  "content_files": 3576,
- "content_lf_sha256": "ff199bf4f02637368cfb3c6540d4e74e104a8f4262cb52b27a214d85ca70ce48",
+ "content_lf_sha256": "b21a75726ef6e8e0bc27d589196bfd1c34b4379635ff06ad09846a47c4261d77",
  "delivery": "commit",
  "files_manifest": {
   "path": "docs/OUTSIDER-FILES.txt",
-  "sha256": "24c0af49ef43d9ac1907d5deee073edee7425a3a196c40dadd59ba50eecf689e",
+  "sha256": "1b06fdcc4d42459eb9c419033411e5c2efb25ca7a2ccd86da4bde3dbbbd4946f",
   "entries": 3576
  },
  "files_manifest_lf": {
@@ -3434,7 +3434,7 @@
   "uibc_core/certificate.py": "266f46af65b4d11ff80df9b870c70094349ba93101a16f8e521d383c8d79d3fd",
   "uibc_core/chain.py": "3870f19bdc3eb360e83b6d8f85a4e3c630c5b0aa496b938e09b6ca9ec0862e78",
   "uibc_core/claims.py": "a588a174d105c3349006038f6fa565de5eac2ae92766095577d6d4ff3528b0e0",
-  "uibc_core/cli.py": "27b4ea2c3da0ac2cf013055660330a31433f1173e74363c5fc99f385859faa73",
+  "uibc_core/cli.py": "54d40b80bca69b0837724338b0b67c4059dbb9d9792694ff54bf451fcba32b11",
   "uibc_core/cli_exit.py": "a60aea6d7b8018a9b203a79a1ce067273020b8f6c2720bbaf4078202a5eb71ed",
   "uibc_core/code_list_normalize.py": "48e185da2b17eb43d459031b6ed60019538b3e5f46496626025f828b77e9979b",
   "uibc_core/compliance.py": "bae3d39b24e08e3a9291c30842b83ecd63800428f41613e69ba389e3b1f5da04",
@@ -3977,9 +3977,9 @@
    ],
    "missing": [],
    "ok": true,
-   "seconds": 2.8,
+   "seconds": 2.7,
    "stdout_sha256": "57e2bcc6e2058e8344571fffd0dad29edee4ed9354659df94054aaba1f8141af",
-   "tail": "45 passed, 1 warning in 2.31s"
+   "tail": "45 passed, 1 warning in 2.21s"
   }
  ],
  "ok": true
