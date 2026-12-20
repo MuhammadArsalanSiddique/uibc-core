@@ -2250,6 +2250,31 @@ def cmd_passport_trace(args):
     sys.exit(pt.exit_code(report))
 
 
+def cmd_verify_authority_at_dispatch(args):
+    """Judge one authority-at-dispatch record against its dispatched bytes.
+
+    Exit: 0 allow, 1 refuse, 3 unreadable/error.  The reader checks the
+    record's internal assertions only; it does NOT verify signatures of the
+    authority evidence or prove that a side effect committed.
+    """
+    from . import authority_at_dispatch as aad
+
+    path = os.path.abspath(args.case)
+    if os.path.isdir(path):
+        path = os.path.join(path, "record.json")
+    try:
+        verdict = aad.judge_case(path)
+    except Exception as exc:  # noqa: BLE001
+        print("error: cannot judge %s: %s" % (path, exc), file=sys.stderr)
+        sys.exit(3)
+    if verdict.get("error"):
+        print(json.dumps(verdict, ensure_ascii=False, sort_keys=True))
+        print("error: %s" % verdict["error"], file=sys.stderr)
+        sys.exit(3)
+    print(json.dumps(verdict, ensure_ascii=False, sort_keys=True))
+    sys.exit(0 if verdict.get("decision") == "allow" else 1)
+
+
 def main():
     _utf8_stdout()
     ap = argparse.ArgumentParser(prog="uibc", description="UIBC Core CLI v%s [PROPOSAL]" % __version__)
@@ -2614,6 +2639,11 @@ def main():
     p.add_argument("case", help="case directory containing passport-trace.json")
     p.add_argument("--json", action="store_true", help="print the full JSON report")
     p.set_defaults(func=cmd_passport_trace)
+
+    p = sub.add_parser("verify-authority-at-dispatch",
+                       help="judge one authority-at-dispatch record (0 allow / 1 refuse / 3 error)")
+    p.add_argument("case", help="record.json file or its case directory")
+    p.set_defaults(func=cmd_verify_authority_at_dispatch)
 
     args = ap.parse_args()
     args.func(args)

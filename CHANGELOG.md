@@ -8,6 +8,7 @@
 - **S16 可信根可 out-of-band pin**：`verify(..., tsa_ca=...)` 与 CLI `verify --tsa-ca PEM` 使用调用者提供的 CA bundle，而不是包内自带的 `cabundle`；默认未给 `--tsa-ca` 时仍兼容旧行为，但 S16 detail 明确写 `package-carried CA bundle (NOT out-of-band pinned)`。新增 `tests/test_tsa_out_of_band_ca.py`（正确 out-of-band CA PASS、错误 CA 不能借包内 CA 过、CLI 传参、默认兼容），不改写已存在包的旧判词。
 - **action_receipt 可严格绑定 payload**：新增 `payload_digest(receipt)` = RFC 8785 JCS SHA-256 over `{intent, decision, result}`；`audit_receipt(..., strict_digest=True)` / `receipt_report(..., strict_digest=True)` 重算并拒收不匹配的 `payload_digest`（`receipt:digest_binding` FAIL），默认仍为旧 shape-only 以兼容历史调用。新增 `tests/test_action_receipt_binding.py` 4 条（确定性/忽略 envelope 字段、匹配 PASS、改 result 保留旧 digest FAIL、默认兼容）。**仍不验签、不证外部效果**。
 - **`passport-trace` 接入 action_receipt 段**：manifest 可声明 `action_receipt` 路径；reader 用 `audit_receipt(strict_digest=True)`，完整且 JCS 摘要匹配→`STRUCTURAL_ONLY`（不冒充已签/已证效果），缺字段→INCONCLUSIVE，摘要不匹配/结构失败→FAIL。正向 example 增加 action_receipt（整体仍 INCONCLUSIVE）；新增 2 条测试（改 result 保留旧 digest FAIL、required 缺失 INCONCLUSIVE）。
+- **`uibc verify-authority-at-dispatch` CLI 接线**：把已有 `authority_at_dispatch.judge_case` 暴露为子命令（支持 record.json 或 case 目录）；exit 0 allow / 1 refuse / 3 unreadable error；JSON 输出保留 8 项拒绝码。边界不变：只判记录内部一致性，不验 authority evidence 签名/来源/效果。新增 `tests/test_authority_at_dispatch_cli.py` 3 条（allow、payload mismatch refuse、缺失/不可读 error）。
 
 ## 未发布 — 2026-12-20（docker-verify base-pin 401：官方镜像缺 library/ 命名空间）
 
