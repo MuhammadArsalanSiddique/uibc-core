@@ -13,6 +13,7 @@ import pytest
 from uibc_core import ots_anchor
 
 HERE = Path(__file__).resolve().parent.parent
+pytest.importorskip("opentimestamps", reason="optional OpenTimestamps package not installed")
 
 
 def _proof(data: bytes, blocks=()):
