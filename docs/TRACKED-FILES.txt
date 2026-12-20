@@ -2588,6 +2588,7 @@ tests/test_drill_runner.py
 tests/test_econ.py
 tests/test_ecosystem_selfcheck.py
 tests/test_ed25519_strict_verify.py
+tests/test_effect_attestation.py
 tests/test_embedded_verifier.py
 tests/test_emit_aer1_receipts.py
 tests/test_endpoint_census.py
@@ -3460,6 +3461,7 @@ uibc_core/did_plc.py
 uibc_core/did_webvh.py
 uibc_core/econ.py
 uibc_core/ed25519.py
+uibc_core/effect_attestation.py
 uibc_core/encoding.py
 uibc_core/eth_sig.py
 uibc_core/evidence_chain.py
