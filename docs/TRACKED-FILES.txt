@@ -1945,6 +1945,20 @@ examples/link3-handover-evidence/packages/received-swapped/lifecycle.json
 examples/link3-handover-evidence/packages/received-swapped/manifest.json
 examples/link3-handover-evidence/packages/received-swapped/signatures/seal.json
 examples/mcp-quickstart/README.md
+examples/passport-trace/README.md
+examples/passport-trace/chain.json
+examples/passport-trace/delegation.json
+examples/passport-trace/dispatch/dispatched.bin
+examples/passport-trace/dispatch/record.json
+examples/passport-trace/package/evidence/.lock
+examples/passport-trace/package/evidence/files/_eval.txt
+examples/passport-trace/package/evidence/files/_log.txt
+examples/passport-trace/package/evidence/index.json
+examples/passport-trace/package/identity.json
+examples/passport-trace/package/lifecycle.json
+examples/passport-trace/package/manifest.json
+examples/passport-trace/package/signatures/seal.json
+examples/passport-trace/passport-trace.json
 examples/sample-owner.pub
 examples/sample-package/evidence/.lock
 examples/sample-package/evidence/files/_eval.txt
@@ -2703,6 +2717,8 @@ tests/test_parity_recompute.py
 tests/test_parity_sensitivity.py
 tests/test_parity_table.py
 tests/test_participation.py
+tests/test_passport_matrix.py
+tests/test_passport_trace.py
 tests/test_perf_bench.py
 tests/test_phantom_log_verify.py
 tests/test_pilot.py
@@ -3479,6 +3495,7 @@ uibc_core/packet_chain.py
 uibc_core/parity_recompute.py
 uibc_core/parity_table.py
 uibc_core/participation.py
+uibc_core/passport_trace.py
 uibc_core/phantom.py
 uibc_core/pilot.py
 uibc_core/policy.py
