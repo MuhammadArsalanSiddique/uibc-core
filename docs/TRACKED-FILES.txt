@@ -2902,6 +2902,7 @@ tests/test_verify_js.py
 tests/test_verify_ots_s16.py
 tests/test_verify_page_browser.py
 tests/test_verify_rekor_inclusion.py
+tests/test_verify_rekor_s16.py
 tests/test_verify_report.py
 tests/test_verify_schema_name.py
 tests/test_version_floor.py
@@ -3522,6 +3523,7 @@ uibc_core/reason_locator.py
 uibc_core/records.py
 uibc_core/refusal_reason.py
 uibc_core/refused_flag_reconcile.py
+uibc_core/rekor_anchor.py
 uibc_core/release_gate.py
 uibc_core/release_identity.py
 uibc_core/reported_reconcile.py
