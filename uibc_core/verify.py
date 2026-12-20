@@ -397,7 +397,7 @@ def _semantic_problems(obj, path="", now=None, future_skew_s=300):
 
 def _verify_impl(package_dir: str, key: bytes = None, pubkey: bytes = None,
                  expect_head: str = None, strict: bool = False,
-                 state_file: str = None) -> dict:
+                 state_file: str = None, tsa_ca: bytes = None) -> dict:
     """Verify a submission.uibc package directory. Returns a report dict.
     Seal v0.3 verdict semantics (docs/verdict-and-seal-semantics.md):
 
@@ -1047,11 +1047,18 @@ def _verify_impl(package_dir: str, key: bytes = None, pubkey: bytes = None,
                     body = fh.read()
             except OSError:
                 ext_problems.append("cannot read token %r" % tsr_path)
-            try:
-                with open(os.path.join(package_dir, ca_path), "rb") as fh:
-                    cabundle = fh.read()
-            except OSError:
-                ext_problems.append("cannot read CA bundle %r" % ca_path)
+            if tsa_ca is not None:
+                # Caller-supplied trust root: never replace this with the
+                # package's own CA just because the package also carries one.
+                cabundle = bytes(tsa_ca)
+                ca_source = "caller-supplied out-of-band CA bundle"
+            else:
+                ca_source = "package-carried CA bundle (NOT out-of-band pinned)"
+                try:
+                    with open(os.path.join(package_dir, ca_path), "rb") as fh:
+                        cabundle = fh.read()
+                except OSError:
+                    ext_problems.append("cannot read CA bundle %r" % ca_path)
 
             declared_tsr_sha = ext.get("tsr_sha256")
             if body and declared_tsr_sha:
@@ -1076,7 +1083,7 @@ def _verify_impl(package_dir: str, key: bytes = None, pubkey: bytes = None,
                        % (rel_data, ext_info.get("gen_time"),
                           (ext_info.get("tsa") or {}).get("organization_name")
                           if isinstance(ext_info.get("tsa"), dict) else "TSA",
-                          ext_info.get("serial")))
+                          ext_info.get("serial")) + "; CA source: " + ca_source)
 
     # S17 linear receipt chain (v1.1). S8/S9/S13 all commit a TREE: they answer
     # "was this byte changed" and "is this leaf inside the set". None of them
@@ -1580,7 +1587,7 @@ def _verify_impl(package_dir: str, key: bytes = None, pubkey: bytes = None,
 
 def verify(package_dir: str, key: bytes = None, pubkey: bytes = None,
            expect_head: str = None, strict: bool = False,
-           state_file: str = None) -> dict:
+           state_file: str = None, tsa_ca: bytes = None) -> dict:
     """Fail-closed wrapper: a verifier must return a verdict, never crash.
 
     Red-team RT06 put a NaN into manifest.json. json accepts NaN, RFC 8785 does
@@ -1591,7 +1598,7 @@ def verify(package_dir: str, key: bytes = None, pubkey: bytes = None,
     try:
         result = _verify_impl(package_dir, key=key, pubkey=pubkey,
                               expect_head=expect_head, strict=strict,
-                              state_file=state_file)
+                              state_file=state_file, tsa_ca=tsa_ca)
         result["strict"] = bool(strict)
         # Some checks are appended from a dozen hand-written branches (S6 alone
         # has fourteen). Rather than touch each one and still miss a path, the

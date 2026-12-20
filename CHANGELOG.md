@@ -5,6 +5,7 @@
 - **五方护照矩阵 P0 纠偏**：`docs/PASSPORT-MATRIX.*` 标题改为“证据可用性观察（非排名）”；30 行加 `evidence_kind`；独立第三方实测为 0 格；prakash C3 从 ● 降为 ◐（仅规范文本）；APS C5/C6 从 ● 降为 ◐（作者声明，无可重放脚本/锁/原始输出）；`--check` 缺 APS SDK 默认 `PARTIAL` 且 exit 3，显式 `--allow-partial` 才 0；`--run` 只写 sidecar `docs/PASSPORT-MATRIX.probe.json`，不覆盖 curated JSON；HTML 转义 `<domain>/<path>`；图例/自限/网络探针口径对齐。
 - **文档真相对账**：`docs/GAP-P0-REVIEW-20261219.md` 改为“merged, NOT YET INTEGRATED”（25 模块已随 #981 进 main，但 24/25 无其他 caller）；`docs/TRANSPARENCY_LOG.md` 撤回“checkpoint 有运营者密钥签”（实际样本未签名）；`docs/EXTERNAL-ANCHOR.md` 旧 Rekor blocked 段标 superseded；`verify.py` limitations 条件化（S16 仅按包内 CA 验 RFC3161，OTS/Rekor 不在 verify 判词）。
 - **新增矩阵守卫测试**：`tests/test_passport_matrix.py` 覆盖 evidence_kind 必填/PASS 只许来自 executed_*、totals 自洽、JSON 内嵌 hash 可重算、renderer/matrix `--check`、HTML 必须出现 `&lt;domain&gt;`。
+- **S16 可信根可 out-of-band pin**：`verify(..., tsa_ca=...)` 与 CLI `verify --tsa-ca PEM` 使用调用者提供的 CA bundle，而不是包内自带的 `cabundle`；默认未给 `--tsa-ca` 时仍兼容旧行为，但 S16 detail 明确写 `package-carried CA bundle (NOT out-of-band pinned)`。新增 `tests/test_tsa_out_of_band_ca.py`（正确 out-of-band CA PASS、错误 CA 不能借包内 CA 过、CLI 传参、默认兼容），不改写已存在包的旧判词。
 
 ## 未发布 — 2026-12-20（docker-verify base-pin 401：官方镜像缺 library/ 命名空间）
 

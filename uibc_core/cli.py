@@ -810,11 +810,20 @@ def cmd_verify(args):
         if pubkey is not None:
             sys.exit("error: --did and --pubkey both pin a key; pass one of them")
         pubkey = _pubkey_from_did(args.did, getattr(args, "did_endpoint", None))
+    tsa_ca = None
+    if getattr(args, "tsa_ca", None):
+        try:
+            with open(args.tsa_ca, "rb") as fh:
+                tsa_ca = fh.read()
+        except OSError as exc:
+            print(f"error: cannot read --tsa-ca bundle: {exc}", file=sys.stderr)
+            sys.exit(3)
     try:
         report = verify(pkg, key=key, pubkey=pubkey,
                         expect_head=getattr(args, "expect_head", None),
                         strict=getattr(args, "strict", False),
-                        state_file=getattr(args, "state_file", None))
+                        state_file=getattr(args, "state_file", None),
+                        tsa_ca=tsa_ca)
     except SystemExit:
         raise
     except Exception as exc:                        # a package we cannot even read
@@ -2330,6 +2339,9 @@ def main():
     p.add_argument("--strict", action="store_true",
                    help="fail any file under evidence/ that the index never declared "
                         "(the structural members the format places there are exempt)")
+    p.add_argument("--tsa-ca", dest="tsa_ca", default=None, metavar="PEM",
+                   help="out-of-band CA bundle for S16 RFC 3161 verification; when supplied, "
+                        "the package-carried CA bundle is NOT used as the trust root")
     p.add_argument("--state-file", dest="state_file", default=None, metavar="JSON",
                    help="remember the last accepted head here (S19). Compared on the "
                         "next run, so a rollback is refused without the caller "
