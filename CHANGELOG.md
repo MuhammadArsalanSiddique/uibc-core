@@ -1,8 +1,17 @@
+## 未发布 — 2026-12-20（AI 护照：只读 trace 编排 + 五方矩阵证据口径止血）
+
+- **新增只读 `uibc passport-trace <case>`**：`uibc_core/passport_trace.py` 把现有四个 reader 串成一条报告 —— `verify.verify`（package）、`delegation_chain.judge_record`（真实验签/收窄）、`authority_at_dispatch.judge_case`（仅记录内自洽）、`chain.check_chain`（只重算链接）。每段状态固定 `VERIFIED / STRUCTURAL_ONLY / INCONCLUSIVE / FAIL / ERROR / ABSENT`，`STRUCTURAL_ONLY` 永不满足 required；缺 required→INCONCLUSIVE；总体缺省 exit 0/1/3。它不新签任何东西，也不把结构检查升级成密码学验证。
+- **正/负夹具与 10 条测试**：`examples/passport-trace/`（正向示例总判 INCONCLUSIVE，因为 authority_at_dispatch 与 receipt_chain 仍是 STRUCTURAL_ONLY —— 这正是诚实的当前状态）；`tests/test_passport_trace.py` 覆盖 required 子集 PASS、仅结构段 required 不得 PASS、缺 required、篡改委托/派发字节/回执链、坏 manifest、路径逃逸及 CLI 退出码。
+- **五方护照矩阵 P0 纠偏**：`docs/PASSPORT-MATRIX.*` 标题改为“证据可用性观察（非排名）”；30 行加 `evidence_kind`；独立第三方实测为 0 格；prakash C3 从 ● 降为 ◐（仅规范文本）；APS C5/C6 从 ● 降为 ◐（作者声明，无可重放脚本/锁/原始输出）；`--check` 缺 APS SDK 默认 `PARTIAL` 且 exit 3，显式 `--allow-partial` 才 0；`--run` 只写 sidecar `docs/PASSPORT-MATRIX.probe.json`，不覆盖 curated JSON；HTML 转义 `<domain>/<path>`；图例/自限/网络探针口径对齐。
+- **文档真相对账**：`docs/GAP-P0-REVIEW-20261219.md` 改为“merged, NOT YET INTEGRATED”（25 模块已随 #981 进 main，但 24/25 无其他 caller）；`docs/TRANSPARENCY_LOG.md` 撤回“checkpoint 有运营者密钥签”（实际样本未签名）；`docs/EXTERNAL-ANCHOR.md` 旧 Rekor blocked 段标 superseded；`verify.py` limitations 条件化（S16 仅按包内 CA 验 RFC3161，OTS/Rekor 不在 verify 判词）。
+- **新增矩阵守卫测试**：`tests/test_passport_matrix.py` 覆盖 evidence_kind 必填/PASS 只许来自 executed_*、totals 自洽、JSON 内嵌 hash 可重算、renderer/matrix `--check`、HTML 必须出现 `&lt;domain&gt;`。
+
 ## 未发布 — 2026-12-20（docker-verify base-pin 401：官方镜像缺 library/ 命名空间）
 
 - **根因不是 Docker Hub 宕机，而是仓库名写短了**：`docker/base-image.pin` 的 pull reference 是 `python:3.13-slim-bookworm@sha256:…`；`check_base_image_pin.py` 把 `python` 原样用进了 token scope `repository:python:pull` 和 Registry 路径 `/v2/python/manifests/…`。Docker Hub 的官方镜像在 `library/python`，所以 Registry 回了 401 `authentication required`（错误 detail 里写的就是 `Name: python`）。
 - 新增 `registry_repository(repo)`：无斜杠的官方名扩成 `library/<name>`，已带命名空间的 `org/tool` / `library/python` 原样；`_token` 与 manifest URL 都用它。新增两条单测（expansion + token scope）。
 - 还需要 CI 的 `base-pin --registry` 实际确认该 digest 能解析（本机到 Docker Hub 的连接超时，无法本地证实）；这一步把“肯定是网络红”改成了可解释的请求错误，不再靠接受外部红。
+
 
 ## 未发布 — 2026-12-20（关闭 30 条 gap：14 条补 probe + 16 条 not-applicable/归档；54 候选复核）
 

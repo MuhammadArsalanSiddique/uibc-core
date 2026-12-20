@@ -1550,14 +1550,16 @@ def _verify_impl(package_dir: str, key: bytes = None, pubkey: bytes = None,
             "Key substitution is detectable only when verifying with the owner key "
             "(--key), a pinned public key (--pubkey), or out-of-band key pinning.",
             "Evidence Root algorithm is provisional (pending canonical serialization ratification).",
-            "Timestamps are not independently anchored.",
+            "Timestamps are not independently anchored by default: S16 judges an RFC 3161 token only "
+            "against the CA bundle carried in the package, and OTS/Rekor external anchors are outside "
+            "verify's checks.",
             "Lifecycle event signatures (event.signature) are not ratified and not verified.",
             "No behavioral evaluation is performed (Evaluation is out of verifier scope, archive SS15).",
         ],
         "checked": ["structure", "identity", "lifecycle", "evidence hashes", "evidence root"]
                    + (["seal signature"] if has_seal or key is not None else []),
         "not_checked": ["lifecycle event signatures",
-                        "external timestamp anchoring",
+                        "independent external timestamp anchoring beyond S16's package-carried CA",
                         "behavioral evaluation", "memory fidelity/continuity"],
         "statement": ("No violation was detected within the observed evidence boundary."
                       if result == "PASS" else

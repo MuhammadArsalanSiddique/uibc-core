@@ -2216,6 +2216,31 @@ def _utf8_stdout():
             pass
 
 
+def cmd_passport_trace(args):
+    """Read-only composition of existing passport evidence readers.
+
+    Exit contract: 0 PASS, 1 FAIL, 3 INCONCLUSIVE, 2 unreadable manifest.
+    A STRUCTURAL_ONLY reader can never satisfy a required segment.
+    """
+    from . import passport_trace as pt
+
+    case = os.path.abspath(args.case)
+    try:
+        report = pt.trace_case(case)
+    except pt.TraceInputError as exc:
+        print("error: %s" % exc, file=sys.stderr)
+        sys.exit(2)
+    text = json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True)
+    if getattr(args, "json", False):
+        print(text)
+    else:
+        for name in pt.SEGMENTS:
+            seg = report["segments"][name]
+            print("%-22s %-16s %s" % (name, seg["status"], seg["detail"]))
+        print("RESULT %s" % report["result"])
+    sys.exit(pt.exit_code(report))
+
+
 def main():
     _utf8_stdout()
     ap = argparse.ArgumentParser(prog="uibc", description="UIBC Core CLI v%s [PROPOSAL]" % __version__)
@@ -2572,10 +2597,15 @@ def main():
                         "checked)")
     p.set_defaults(func=cmd_archive)
 
+    p = sub.add_parser("passport-trace",
+                       help="read-only passport evidence trace: package/delegation/dispatch/chain")
+    p.add_argument("case", help="case directory containing passport-trace.json")
+    p.add_argument("--json", action="store_true", help="print the full JSON report")
+    p.set_defaults(func=cmd_passport_trace)
+
     args = ap.parse_args()
     args.func(args)
 
 
 if __name__ == "__main__":
     main()
-
