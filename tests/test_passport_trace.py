@@ -10,7 +10,6 @@ authority, tampered dispatched bytes and a broken receipt link.
 
 from __future__ import annotations
 
-import copy
 import json
 import os
 import shutil
