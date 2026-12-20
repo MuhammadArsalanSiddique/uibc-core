@@ -2475,6 +2475,33 @@ def cmd_verify_effect_attestation(args):
     sys.exit(0 if report["result"] == "PASS" else 1 if report["result"] == "FAIL" else 3)
 
 
+def cmd_verify_sd_jwt(args):
+    """Run the existing structural SD-JWT presentation check and map its checks."""
+    from . import sd_jwt
+    from .release_gate import FAIL, PASS, UNKNOWN
+    path = os.path.abspath(args.file)
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            record = json.load(fh)
+        if not isinstance(record, dict):
+            raise ValueError("record is not a JSON object")
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+        print("error: cannot read SD-JWT record %s: %s" % (path, exc), file=sys.stderr)
+        sys.exit(3)
+    checks = sd_jwt.validate_presentation(record)
+    states = [c.verdict for c in checks]
+    result = "FAIL" if FAIL in states else "INCONCLUSIVE" if UNKNOWN in states else "PASS"
+    out = {"schema": "uibc-sd-jwt-structure-report/1", "result": result,
+           "structural_only": True,
+           "limitations": ["does not verify issuer/holder signatures",
+                           "does not recompute disclosure digests from values",
+                           "undisclosed claims are not asserted"],
+           "checks": [{"id": c.name, "verdict": c.verdict, "detail": c.reason}
+                      for c in checks]}
+    print(json.dumps(out, ensure_ascii=False, sort_keys=True))
+    sys.exit(0 if result == "PASS" else 1 if result == "FAIL" else 3)
+
+
 def main():
     _utf8_stdout()
     ap = argparse.ArgumentParser(prog="uibc", description="UIBC Core CLI v%s [PROPOSAL]" % __version__)
@@ -2898,6 +2925,11 @@ def main():
     p.add_argument("--trusted-key", action="append", default=None, metavar="HEX",
                    help="trusted observer Ed25519 public key (repeatable); without it PASS is impossible")
     p.set_defaults(func=cmd_verify_effect_attestation)
+
+    p = sub.add_parser("verify-sd-jwt",
+                       help="structural-only check of an SD-JWT selective-disclosure presentation record")
+    p.add_argument("file", help="JSON presentation record with issuer, holder, disclosures, optional key_binding")
+    p.set_defaults(func=cmd_verify_sd_jwt)
 
     args = ap.parse_args()
     args.func(args)
