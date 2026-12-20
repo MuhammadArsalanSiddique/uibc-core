@@ -2855,6 +2855,7 @@ tests/test_translog.py
 tests/test_transparency.py
 tests/test_tree_digest_second_impl.py
 tests/test_trust_state.py
+tests/test_tsa_out_of_band_ca.py
 tests/test_uibc_core.py
 tests/test_unresolved_search.py
 tests/test_upstream_corpus_watch.py
