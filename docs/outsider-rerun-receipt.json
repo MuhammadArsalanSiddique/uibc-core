@@ -1,16 +1,16 @@
 {
  "_type": "https://in-toto.io/Statement/v1",
  "predicateType": "https://github.com/UIBC/uibc-core/attestation/outsider-rerun/v0.1",
- "generated_at": "2026-12-20T15:37:52Z",
- "tree_sha256": "f2dc78c7cd0f22e8861fb85d79d91a476b006b72f123a96f9290bf6a7417c300",
+ "generated_at": "2026-12-20T15:49:09Z",
+ "tree_sha256": "8b4550f2d069cb6252d57bbf7b04bd9f47703b2d642bd8d8e5c37853ef464a3a",
  "files_hashed": 3570,
- "content_sha256": "61b7015b378a4287a6e5f4cb5fc8a3a8637a9f9965752d22ae7418f5db4a6f6a",
+ "content_sha256": "6d43fcafd65f856b1e72779a39f0771bfab2902e3509a2f0aba7fa5780dc84d1",
  "content_files": 3570,
- "content_lf_sha256": "979bfa9169e615c9af22c9fc7ffbe0bc3103e931a65d4b85a73781315c124b4a",
+ "content_lf_sha256": "b80afd82fe9ec7b1fbbc33c65635c63fe83f75469a64cbf990cbdabbc2c10349",
  "delivery": "commit",
  "files_manifest": {
   "path": "docs/OUTSIDER-FILES.txt",
-  "sha256": "c702158a0f213fb3557a63008782d328abcb3d60e1ec800485597f17b5c604af",
+  "sha256": "0011119d824cd98aabbe45c8c6fd681d5b4e04354c8f7edb8eedc8f7f2db69cd",
   "entries": 3570
  },
  "files_manifest_lf": {
@@ -2187,7 +2187,7 @@
   "governance/published-identities.json": "c1ac22f49667608755eb921bb56cb4b0efbc625d6383d72f82cfbc45f8dfad1f",
   "governance/releases.json": "053755f58eb2409adb269f682d9a38d98b1fb93691d0231e3c126ac7851e4a1b",
   "governance/reproductions.json": "8f6c42840ca5acdf733eef5902e4434a863a1425a85652865ccd325731d8a6f0",
-  "governance/reseal-run.json": "a7f0b942737c61c1405e33f3b66d1b2d6d3e30f1e6f9d3afd04a841586b7d178",
+  "governance/reseal-run.json": "e335c5840787ec437c18ccdf597fb351d5cfbb60d3f75dda5d99e11e3d3c69e8",
   "governance/standards.json": "b71d89403e8e3b8f5f44ac2fb785b82ce47fb84fe76cebab2d9b05e3f8672e71",
   "governance/supply-report.json": "49f751a633e0b6ff7750875eb00f60f1be51c36e773b19ee820161f7fc8771d9",
   "governance/tasks.json": "1b2e94f569abffa7da3da716532c9f44f07f18064102f5e944a4e7d2a9ac6644",
@@ -2602,7 +2602,7 @@
   "tests/test_errata.py": "6dec5ca8de1c8f553d1fe6c41df670b205af978ec683cbc8c8694652115e7b02",
   "tests/test_eth_sig.py": "294cf833577ac76ae6a5801597dbc3e826565ab2062af46c4200a58e7c4048c7",
   "tests/test_evidence_chain.py": "58e363e90b15f56fdf0356c44080e6932269a3d3a5f15a92720ccce885ae06f5",
-  "tests/test_evidence_index.py": "df75cfa113b44437b67b8f56ac57ee54e8c687bc233546c342293a1eb90c307a",
+  "tests/test_evidence_index.py": "f3ac06aedeebf7429902bf9f50122663a50b681c4dd117ee2e664b977b352467",
   "tests/test_evidence_method.py": "b874458165b3e6d9ffe443d1747c6873abe3378f0f77e652964320817fed11e1",
   "tests/test_evidence_type_vocabulary.py": "1f771f257447113273c98998a23e49d905cd1753572c4a294b3cfb644ae49033",
   "tests/test_evolution.py": "c870dec66dfd518fd6bbaa79d8d9bf1d1ad5db101d97c04cf61246b4a2afc825",
@@ -3943,7 +3943,7 @@
    ],
    "missing": [],
    "ok": true,
-   "seconds": 0.5,
+   "seconds": 0.4,
    "stdout_sha256": "146cb0a66d006f88c748290d20e083a4a8c65e9fe95362dd5caa44d16f355ab6",
    "tail": "PARITY OK: 41 repositories pinned and re-scored, best competitor 4/10, this repository 10/10"
   },
@@ -3971,9 +3971,9 @@
    ],
    "missing": [],
    "ok": true,
-   "seconds": 3.0,
+   "seconds": 2.9,
    "stdout_sha256": "57e2bcc6e2058e8344571fffd0dad29edee4ed9354659df94054aaba1f8141af",
-   "tail": "45 passed, 1 warning in 2.51s"
+   "tail": "45 passed, 1 warning in 2.45s"
   }
  ],
  "ok": true
