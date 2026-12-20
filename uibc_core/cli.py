@@ -2366,6 +2366,47 @@ def cmd_verify_signed_chain(args):
     sys.exit(0 if result == "PASS" else 1 if result == "FAIL" else 3)
 
 
+def cmd_verify_tlog(args):
+    """Verify an RFC 6962 inclusion or consistency proof from JSON (offline)."""
+    from . import tlog
+
+    path = os.path.abspath(args.file)
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            doc = json.load(fh)
+        if not isinstance(doc, dict):
+            raise ValueError("input is not an object")
+        kind = doc.get("kind")
+        proof = doc.get("proof")
+        if not isinstance(proof, list) or any(not isinstance(x, str) for x in proof):
+            raise ValueError("proof must be a list of hex strings")
+        proof_b = [bytes.fromhex(x) for x in proof]
+        if any(len(x) != 32 for x in proof_b):
+            raise ValueError("every proof node must be 32 bytes")
+        if kind == "inclusion":
+            index, size = doc["index"], doc["size"]
+            leaf = bytes.fromhex(doc["leaf_hex"])
+            root = bytes.fromhex(doc["root_hex"])
+            if len(leaf) != 32 or len(root) != 32:
+                raise ValueError("leaf_hex and root_hex must be 32 bytes")
+            ok = tlog.verify_inclusion_standalone(index, size, leaf, root, proof_b)
+        elif kind == "consistency":
+            old_root = bytes.fromhex(doc["old_root_hex"])
+            new_root = bytes.fromhex(doc["new_root_hex"])
+            if len(old_root) != 32 or len(new_root) != 32:
+                raise ValueError("old_root_hex and new_root_hex must be 32 bytes")
+            ok = tlog.verify_consistency_standalone(
+                doc["m"], old_root, doc["n"], new_root, proof_b)
+        else:
+            raise ValueError("kind must be inclusion or consistency")
+    except Exception as exc:  # noqa: BLE001
+        print("error: cannot verify tlog proof %s: %s" % (path, exc), file=sys.stderr)
+        sys.exit(3)
+    print(json.dumps({"schema": "uibc-tlog-proof-report/1", "kind": kind,
+                      "result": "PASS" if ok else "FAIL"}, ensure_ascii=False, sort_keys=True))
+    sys.exit(0 if ok else 1)
+
+
 def main():
     _utf8_stdout()
     ap = argparse.ArgumentParser(prog="uibc", description="UIBC Core CLI v%s [PROPOSAL]" % __version__)
@@ -2758,6 +2799,11 @@ def main():
                    metavar="HEX", help="out-of-band trusted Ed25519 public key (repeatable); "
                                        "without it PASS is impossible (INCONCLUSIVE)")
     p.set_defaults(func=cmd_verify_signed_chain)
+
+    p = sub.add_parser("verify-tlog",
+                       help="verify an RFC 6962 inclusion/consistency proof JSON offline")
+    p.add_argument("file", help="JSON proof: kind=inclusion|consistency with hex nodes/roots")
+    p.set_defaults(func=cmd_verify_tlog)
 
     args = ap.parse_args()
     args.func(args)
