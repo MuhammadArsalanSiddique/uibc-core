@@ -13,6 +13,7 @@ stays NOT_MET because zero have tried.
 """
 
 import argparse
+import copy
 import io
 import os
 import sys
@@ -210,8 +211,20 @@ def main(argv=None):
             old_text = fh.read()
         with open(drift_path, encoding="utf-8") as fh:
             old_drift = fh.read()
+        # `low_resource` and `resources` are live measurements of the Python
+        # process (tracemalloc peaks differ between 3.10/3.13 and across hosts).
+        # Keep those probe details visible in the generated page, but do not let
+        # them make an otherwise identical report look stale on another interpreter.
+        def comparable(doc):
+            doc = copy.deepcopy(doc)
+            dep = doc.get("deployment")
+            if isinstance(dep, dict):
+                for key in ("low_resource", "resources"):
+                    dep.pop(key, None)
+            return doc
+
         problems = []
-        if old != report:
+        if comparable(old) != comparable(report):
             problems.append(f"{REPORT} does not match the tree")
         if old_text != text:
             problems.append(f"{PAGE} does not match the tree")
