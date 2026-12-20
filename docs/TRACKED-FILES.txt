@@ -2820,6 +2820,7 @@ tests/test_run_all_evidence.py
 tests/test_run_registry.py
 tests/test_run_script_preflight.py
 tests/test_runtime.py
+tests/test_runtime_guard.py
 tests/test_same_ruler_svg.py
 tests/test_scitt_cose.py
 tests/test_scitt_cose_emit.py
