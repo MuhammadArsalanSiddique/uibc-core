@@ -198,12 +198,12 @@
       "verdicts": {
         "verify_bundle (python package)": "accepted",
         "read_bundle.py (python stdlib)": "accepted",
-        "verify_bundle.mjs (node stdlib)": "rejected",
-        "import_bundle.mjs (node stdlib)": "not run"
+        "verify_bundle.mjs (node stdlib)": "accepted",
+        "import_bundle.mjs (node stdlib)": "accepted"
       },
       "caught_by": null,
       "readers": 4,
-      "ok": false
+      "ok": true
     }
   ],
   "summary": {
@@ -211,17 +211,9 @@
     "reject_expected": 11,
     "accept_expected": 3,
     "detected_by_every_reader": 11,
-    "accepted_by_every_reader": 2,
-    "problems": [
-      {
-        "case": "revalidation-appended",
-        "false_positive": [
-          "verify_bundle.mjs (node stdlib)",
-          "import_bundle.mjs (node stdlib)"
-        ]
-      }
-    ],
-    "state": "PROBLEM"
+    "accepted_by_every_reader": 3,
+    "problems": [],
+    "state": "OK"
   },
   "note": "Every case is derived from this tree's bundle at run time and every reader runs as a separate process. Same operator throughout: this shows the format is tamper-evident to four programs, not that an outsider has tried to break it."
 }
