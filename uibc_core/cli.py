@@ -2461,6 +2461,20 @@ def cmd_exit_code(args):
     sys.exit(code)
 
 
+def cmd_verify_effect_attestation(args):
+    from . import effect_attestation as ea
+    path = os.path.abspath(args.file)
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            record = json.load(fh)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        print("error: cannot read effect attestation %s: %s" % (path, exc), file=sys.stderr)
+        sys.exit(3)
+    report = ea.verify_effect(record, trusted_keys=args.trusted_key)
+    print(json.dumps(report, ensure_ascii=False, sort_keys=True))
+    sys.exit(0 if report["result"] == "PASS" else 1 if report["result"] == "FAIL" else 3)
+
+
 def main():
     _utf8_stdout()
     ap = argparse.ArgumentParser(prog="uibc", description="UIBC Core CLI v%s [PROPOSAL]" % __version__)
@@ -2877,6 +2891,13 @@ def main():
                        help="map a verify-style report JSON to its documented process exit code")
     p.add_argument("file", help="JSON object with a result field (PASS/FAIL/INCONCLUSIVE/EXPIRED/REVOKED/ERROR)")
     p.set_defaults(func=cmd_exit_code)
+
+    p = sub.add_parser("verify-effect-attestation",
+                       help="verify a signed confirmed-effect attestation with out-of-band observer keys")
+    p.add_argument("file", help="JSON record with schema uibc-effect-attestation/1")
+    p.add_argument("--trusted-key", action="append", default=None, metavar="HEX",
+                   help="trusted observer Ed25519 public key (repeatable); without it PASS is impossible")
+    p.set_defaults(func=cmd_verify_effect_attestation)
 
     args = ap.parse_args()
     args.func(args)
