@@ -127,6 +127,7 @@ def shown(path):
     except ValueError:
         return os.path.abspath(path)
 
+
 # The serialized tag of `BitcoinBlockHeaderAttestation` in the OpenTimestamps
 # serialization: a 0x05 varbytes length prefix, then `88 96 0d 73 d7 19 01`.
 # Fixed by the format, so a proof can be asked "does it name a block" as bytes,
